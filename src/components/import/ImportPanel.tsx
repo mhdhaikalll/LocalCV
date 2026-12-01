@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Alert, Card, Center, Group, Loader, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Alert, Group, Loader, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconUpload } from "@tabler/icons-react";
 import { parseResumeFile } from "@/lib/import/parse-resume";
 import { importJson } from "@/lib/export/json";
@@ -62,6 +62,8 @@ export function ImportPanel() {
       <UnstyledButton
         onClick={() => fileRef.current?.click()}
         aria-label="Upload resume file (PDF, DOCX, or JSON export)"
+        className="dropzone"
+        data-active={dragOver || undefined}
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -73,37 +75,16 @@ export function ImportPanel() {
           const file = e.dataTransfer.files[0];
           if (file) handleFile(file);
         }}
-        style={{ width: "100%" }}
       >
-        <Card
-          withBorder
-          radius="md"
-          padding="xl"
-          style={{
-            borderStyle: "dashed",
-            borderWidth: 2,
-            borderColor: dragOver
-              ? "var(--mantine-color-brand-6)"
-              : "var(--color-border)",
-            background: dragOver
-              ? // A translucent brand tint reads as "active" in both schemes;
-                // brand-0 would be near-white and vanish on the dark surface.
-                "color-mix(in srgb, var(--mantine-color-brand-6) 14%, transparent)"
-              : undefined,
-          }}
-        >
-          <Center>
-            <Stack gap={4} align="center">
-              <IconUpload size={28} color="var(--mantine-color-dimmed)" />
-              <Text size="sm" c="dimmed" ta="center">
-                Drop a PDF, DOCX, or ResumeLah JSON file here
-              </Text>
-              <Text size="xs" c="dimmed">
-                or click to browse
-              </Text>
-            </Stack>
-          </Center>
-        </Card>
+        <span className="dropzone-icon" aria-hidden>
+          <IconUpload size={24} />
+        </span>
+        <Text size="sm" fw={600}>
+          Drop a file here, or click to browse
+        </Text>
+        <Text size="xs" c="dimmed">
+          PDF, DOCX, or a ResumeLah JSON backup
+        </Text>
       </UnstyledButton>
       <input
         ref={fileRef}

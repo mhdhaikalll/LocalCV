@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
+import Link from "next/link";
 import {
   Accordion,
   ActionIcon,
@@ -14,25 +15,32 @@ import {
   Group,
   Menu,
   Modal,
+  Progress,
   ScrollArea,
   SegmentedControl,
   Stack,
   Text,
-  Title,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import {
+  IconAlertTriangle,
   IconArrowBackUp,
   IconArrowForwardUp,
+  IconChevronDown,
+  IconCircleCheck,
   IconDotsVertical,
   IconDownload,
+  IconEye,
   IconFileTypePdf,
   IconFileUpload,
+  IconGauge,
   IconInfoCircle,
-  IconLayoutGrid,
   IconMail,
-  IconRobot,
+  IconPalette,
+  IconSparkles,
+  type Icon,
 } from "@tabler/icons-react";
 import { useResumeStore } from "@/lib/store/resume-store";
 import { useAiEnabled } from "@/lib/ai/use-ai-enabled";
@@ -45,7 +53,11 @@ import { computeAtsScore } from "@/lib/ats/scoring";
 import { measurePageUnits } from "@/lib/layout/measure";
 import { PAGE_HEIGHT_PX } from "@/lib/layout/page-fit";
 import { usePrintPageStyle } from "@/lib/export/print-page-style";
-import { ColorSchemeToggle } from "./ColorSchemeToggle";
+import { ColorSchemeMenuItem, ColorSchemeToggle } from "./ColorSchemeToggle";
+import { PanelTitle } from "./PanelTitle";
+import { SECTION_ICONS, sectionStatus, type EditorSectionId } from "./section-meta";
+import { LogoMark } from "@/components/brand/Logo";
+import { TEMPLATE_REGISTRY } from "@/lib/templates/registry";
 import { exportJson } from "@/lib/export/json";
 import { ResumePreview } from "@/components/templates";
 import { TemplatePanel } from "@/components/templates/TemplatePanel";
@@ -113,24 +125,29 @@ function SectionForms({ section }: { section: SectionId }) {
   }
 }
 
-function ScoreBadge({ onClick }: { onClick: () => void }) {
+function ScorePill({ onClick }: { onClick: () => void }) {
   const document = useResumeStore((s) => s.document);
   const settings = useResumeStore((s) => s.settings);
   const jobDescription = useResumeStore((s) => s.jobDescription);
   const score = computeAtsScore(document, settings, jobDescription).total;
-  const color = score >= 75 ? "green" : score >= 50 ? "yellow" : "red";
+  const tone = score >= 75 ? "good" : score >= 50 ? "fair" : "poor";
+  const word = tone === "good" ? "Strong" : tone === "fair" ? "Fair" : "Needs work";
   return (
-    <Tooltip label={`ATS score ${score} of 100. Open details.`} withArrow>
-      <Badge
-        size="lg"
-        color={color}
-        variant="filled"
+    <Tooltip label="Open ATS details" withArrow>
+      <UnstyledButton
+        className="rl-score-pill"
         data-tour="ats"
-        style={{ cursor: "pointer", textTransform: "none" }}
         onClick={onClick}
+        aria-label={`ATS score ${score} of 100, ${word}. Open details.`}
       >
-        ATS {score}
-      </Badge>
+        <span className="rl-score-pill-value" data-tone={tone}>
+          {score}
+        </span>
+        <span>ATS</span>
+        <Box component="span" visibleFrom="xl" c="dimmed" fw={500}>
+          {word}
+        </Box>
+      </UnstyledButton>
     </Tooltip>
   );
 }
@@ -168,7 +185,13 @@ function PreviewBreakDocument({
  * measurement provider, so the page-fit badge and the break planner read the
  * same geometry the user sees.
  */
-function PreviewScaler({ children }: { children: React.ReactNode }) {
+function PreviewScaler({
+  children,
+  padding,
+}: {
+  children: React.ReactNode;
+  padding: number;
+}) {
   const { setContentHeight, setScale, setUnits, pages } = usePreviewMeasurement();
   const contentElementRef = useRef<HTMLElement | null>(null);
   const settings = useResumeStore((s) => s.settings);
@@ -178,6 +201,8 @@ function PreviewScaler({ children }: { children: React.ReactNode }) {
   return (
     <ScaledPage
       pageWidthPx={pageWidthPx}
+      padding={padding}
+      background="transparent"
       onContentRef={(element) => {
         if (!element) return;
         contentElementRef.current = element.firstElementChild as HTMLElement | null;
@@ -207,7 +232,7 @@ function PreviewScaler({ children }: { children: React.ReactNode }) {
                   right: 0,
                   top,
                   height: 8,
-                  background: "var(--color-backdrop)",
+                  background: "var(--color-stage)",
                   borderTop: "1px solid var(--color-preview-edge)",
                   borderBottom: "1px solid var(--color-preview-edge)",
                 }}
@@ -217,7 +242,8 @@ function PreviewScaler({ children }: { children: React.ReactNode }) {
                     position: "absolute",
                     right: 8,
                     top: -14,
-                    fontSize: 9,
+                    fontSize: 10,
+                    fontWeight: 600,
                     lineHeight: "12px",
                     color: "var(--color-preview-label)",
                     letterSpacing: "0.04em",
@@ -235,6 +261,54 @@ function PreviewScaler({ children }: { children: React.ReactNode }) {
     </ScaledPage>
   );
 }
+
+type ToolId = Exclude<Panel, "none" | "ats">;
+
+const TOOLS: {
+  id: ToolId;
+  label: string;
+  icon: Icon;
+  tour?: string;
+}[] = [
+  { id: "import", label: "Import", icon: IconFileUpload },
+  { id: "ai", label: "AI", icon: IconSparkles },
+  { id: "cover", label: "Cover letter", icon: IconMail },
+  { id: "template", label: "Design", icon: IconPalette, tour: "template" },
+];
+
+const PANEL_META: Record<
+  Exclude<Panel, "none">,
+  { title: string; description: string; icon: Icon }
+> = {
+  template: {
+    title: "Design",
+    description: "Template, typography, colours and section order",
+    icon: IconPalette,
+  },
+  ats: {
+    title: "ATS score",
+    description: "Deterministic checks and job-post keyword match",
+    icon: IconGauge,
+  },
+  ai: {
+    title: "AI assistant",
+    description: "Optional rewrites, sent only when you ask",
+    icon: IconSparkles,
+  },
+  import: {
+    title: "Import resume",
+    description: "PDF, DOCX or a ResumeLah JSON backup, parsed locally",
+    icon: IconFileUpload,
+  },
+  cover: {
+    title: "Cover letter",
+    description: "Generated from your resume, editable before export",
+    icon: IconMail,
+  },
+};
+
+const PANEL_IDS = Object.keys(PANEL_META) as Exclude<Panel, "none">[];
+
 export function Editor() {
   const t = useTranslations();
   const aiEnabled = useAiEnabled();
@@ -319,381 +393,463 @@ export function Editor() {
     handlePrint();
   };
 
+  const exportJsonBackup = () => exportJson(document, settings, coverLetter);
+
+  const sections: { id: EditorSectionId; label: string }[] = [
+    { id: "contact", label: "Contact" },
+    ...SECTION_TABS.map((tab) => ({ id: tab.id, label: tabLabel(tab) })),
+  ];
+  const statuses = new Map(sections.map((s) => [s.id, sectionStatus(document, s.id)]));
+  const filledCount = sections.filter((s) => statuses.get(s.id)?.filled).length;
+  const templateName =
+    TEMPLATE_REGISTRY.find((item) => item.id === settings.templateId)?.name ?? "Template";
+
+  const exportItems = (
+    <>
+      <Menu.Label>Export</Menu.Label>
+      <Menu.Item leftSection={<IconFileTypePdf size={16} />} onClick={triggerPrint}>
+        Download PDF
+      </Menu.Item>
+      <Menu.Item leftSection={<IconDownload size={16} />} onClick={exportJsonBackup}>
+        JSON backup
+      </Menu.Item>
+      <Menu.Item
+        leftSection={<IconInfoCircle size={16} />}
+        onClick={() => setPrintHintOpen(true)}
+      >
+        Tips for a clean PDF
+      </Menu.Item>
+    </>
+  );
+
   return (
     <PreviewMeasurementProvider>
       <AppShell
-        header={{ height: 48 }}
+        header={{ height: 60 }}
         padding={0}
         styles={{
           main: { height: "100dvh", display: "flex", flexDirection: "column" },
         }}
       >
-      <AppShell.Header data-tour="header">
-        <Group h="100%" px="sm" justify="space-between" wrap="nowrap" gap="xs">
-          <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
-            <Title order={4} textWrap="nowrap">
-              {t("common.appName")}
-            </Title>
-            <Tooltip label="Undo (Ctrl/Cmd+Z)" withArrow>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                onClick={undo}
-                disabled={!past.length}
-                aria-label={t("common.undo")}
-              >
-                <IconArrowBackUp size={18} />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label="Redo (Ctrl/Cmd+Shift+Z)" withArrow>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                onClick={redo}
-                disabled={!future.length}
-                aria-label={t("common.redo")}
-              >
-                <IconArrowForwardUp size={18} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-
-          {isMobile ? (
-            <Group gap={4} wrap="nowrap">
-              <ScoreBadge onClick={() => openPanel("ats")} />
-              <ColorSchemeToggle />
-              <Menu position="bottom-end" withinPortal>
-                <Menu.Target>
+        <AppShell.Header data-tour="header" className="rl-app-header">
+          <Group
+            h="100%"
+            px={{ base: "sm", sm: "md" }}
+            justify="space-between"
+            wrap="nowrap"
+            gap="sm"
+          >
+            <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+              <Link href="/" className="rl-brand" aria-label={`${t("common.appName")} home`}>
+                <LogoMark />
+                <Text component="span" size="md" className="rl-wordmark" visibleFrom="xs">
+                  {t("common.appName")}
+                </Text>
+              </Link>
+              <span className="rl-header-divider" aria-hidden />
+              <Group gap={2} wrap="nowrap">
+                <Tooltip label="Undo (Ctrl/Cmd+Z)" withArrow>
                   <ActionIcon
-                    variant="default"
+                    variant="subtle"
+                    color="gray"
                     size="lg"
-                    aria-label="More actions"
-                    data-tour="template"
+                    onClick={undo}
+                    disabled={!past.length}
+                    aria-label={t("common.undo")}
                   >
-                    <IconDotsVertical size={18} />
+                    <IconArrowBackUp size={18} />
                   </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Item
-                    leftSection={<IconFileTypePdf size={16} />}
-                    onClick={triggerPrint}
+                </Tooltip>
+                <Tooltip label="Redo (Ctrl/Cmd+Shift+Z)" withArrow>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="lg"
+                    onClick={redo}
+                    disabled={!future.length}
+                    aria-label={t("common.redo")}
                   >
-                    Export PDF
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<IconInfoCircle size={16} />}
-                    onClick={() => setPrintHintOpen(true)}
-                  >
-                    PDF export tips
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<IconDownload size={16} />}
-                    onClick={() => exportJson(document, settings, coverLetter)}
-                  >
-                    Export JSON
-                  </Menu.Item>
-                  <Menu.Divider />
-                  <Menu.Item
-                    leftSection={<IconMail size={16} />}
-                    onClick={() => openPanel("cover")}
-                  >
-                    Cover letter
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<IconLayoutGrid size={16} />}
-                    onClick={() => openPanel("template")}
-                  >
-                    Template
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<IconRobot size={16} />}
-                    onClick={() => openPanel("ai")}
-                    disabled={!aiEnabled}
-                    rightSection={
-                      aiEnabled ? null : (
-                        <Text size="xs" c="dimmed">
-                          Coming soon
-                        </Text>
-                      )
-                    }
-                  >
-                    AI assistant
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<IconFileUpload size={16} />}
-                    onClick={() => openPanel("import")}
-                  >
-                    Import
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
-            </Group>
-          ) : (
-            <Group gap="xs" wrap="nowrap">
-              <ScoreBadge onClick={() => openPanel("ats")} />
-              <ColorSchemeToggle />
+                    <IconArrowForwardUp size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
               <Box visibleFrom="lg">
-                <PageFitBadge />
+                <span className="rl-save-status">
+                  <span className="rl-save-status-dot" aria-hidden />
+                  Saved in this browser
+                </span>
               </Box>
+            </Group>
+
+            {isMobile ? (
+              <Group gap={6} wrap="nowrap">
+                <ScorePill onClick={() => openPanel("ats")} />
+                <Menu position="bottom-end" withinPortal width={230}>
+                  <Menu.Target>
+                    <ActionIcon
+                      variant="default"
+                      size="lg"
+                      aria-label="More actions"
+                      data-tour="template"
+                    >
+                      <IconDotsVertical size={18} />
+                    </ActionIcon>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Label>Tools</Menu.Label>
+                    {TOOLS.map((tool) => {
+                      const disabled = tool.id === "ai" && !aiEnabled;
+                      return (
+                        <Menu.Item
+                          key={tool.id}
+                          leftSection={<tool.icon size={16} />}
+                          onClick={() => openPanel(tool.id)}
+                          disabled={disabled}
+                          rightSection={
+                            disabled ? (
+                              <Text size="xs" c="dimmed">
+                                Coming soon
+                              </Text>
+                            ) : null
+                          }
+                        >
+                          {tool.id === "ai" ? "AI assistant" : tool.label}
+                        </Menu.Item>
+                      );
+                    })}
+                    <Menu.Divider />
+                    {exportItems}
+                    <Menu.Divider />
+                    <ColorSchemeMenuItem />
+                  </Menu.Dropdown>
+                </Menu>
+              </Group>
+            ) : (
+              <Group gap="xs" wrap="nowrap">
+                <ScorePill onClick={() => openPanel("ats")} />
+                <span className="rl-header-divider" aria-hidden />
+                <Group gap={2} wrap="nowrap" component="nav" aria-label="Editor tools">
+                  {TOOLS.map((tool) => {
+                    const disabled = tool.id === "ai" && !aiEnabled;
+                    const active = panel === tool.id;
+                    const button = (
+                      <Button
+                        variant="subtle"
+                        color="gray"
+                        size="sm"
+                        px={10}
+                        className="rl-tool-btn"
+                        data-active={active || undefined}
+                        data-tour={tool.tour}
+                        leftSection={<tool.icon size={17} />}
+                        disabled={disabled}
+                        aria-label={tool.label}
+                        aria-pressed={active}
+                        onClick={() => openPanel(tool.id)}
+                        styles={{ section: { marginInlineEnd: 0 } }}
+                      >
+                        <Box component="span" visibleFrom="lg" ml={8}>
+                          {tool.label}
+                        </Box>
+                      </Button>
+                    );
+                    return (
+                      <Tooltip
+                        key={tool.id}
+                        label={disabled ? "AI features are coming soon" : tool.label}
+                        withArrow
+                        events={{ hover: true, focus: true, touch: true }}
+                      >
+                        {disabled ? <span>{button}</span> : button}
+                      </Tooltip>
+                    );
+                  })}
+                </Group>
+                <span className="rl-header-divider" aria-hidden />
+                <ColorSchemeToggle />
+                <Menu position="bottom-end" withinPortal width={230}>
+                  <Menu.Target>
+                    <Button
+                      size="sm"
+                      leftSection={<IconDownload size={16} />}
+                      rightSection={<IconChevronDown size={14} />}
+                    >
+                      Export
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>{exportItems}</Menu.Dropdown>
+                </Menu>
+              </Group>
+            )}
+          </Group>
+        </AppShell.Header>
+
+        <AppShell.Main>
+          {importedAt && (
+            <div className="rl-import-banner" role="status">
+              <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+                <IconAlertTriangle
+                  size={16}
+                  color="var(--mantine-color-yellow-7)"
+                  aria-hidden
+                  style={{ flexShrink: 0 }}
+                />
+                <Text size="sm">
+                  Imported content detected. Review each section before exporting.
+                </Text>
+              </Group>
               <Button
-                variant="default"
+                variant="subtle"
                 size="compact-sm"
-                leftSection={<IconFileUpload size={14} />}
-                onClick={() => openPanel("import")}
+                color="gray"
+                onClick={() => useResumeStore.setState({ importedAt: null })}
               >
-                Import
+                Dismiss
               </Button>
-              <Tooltip
-                label="AI features are coming soon"
-                withArrow
-                disabled={aiEnabled}
-                events={{ hover: true, focus: true, touch: true }}
-              >
-                <span>
+            </div>
+          )}
+
+          {/* Mobile toggle */}
+          <Box
+            hiddenFrom="md"
+            px="sm"
+            py={8}
+            data-tour="mobile-tabs"
+            style={{
+              background: "var(--color-surface)",
+              borderBottom: "1px solid var(--color-border)",
+            }}
+          >
+            <SegmentedControl
+              fullWidth
+              size="sm"
+              value={mobileTab}
+              onChange={(v) => setMobileTab(v as MobileTab)}
+              data={[
+                { value: "form", label: "Edit" },
+                { value: "preview", label: "Preview" },
+              ]}
+              aria-label="Switch between editing and preview"
+            />
+          </Box>
+
+          {/* Split pane */}
+          <div className="editor-split">
+            {/* Left: form */}
+            <section
+              className={`editor-form-pane${mobileTab === "form" ? "" : " editor-pane-hidden-mobile"}`}
+              data-tour="form"
+              aria-label="Resume content"
+            >
+              <div className="rl-pane-header">
+                <Stack gap={0}>
+                  <Text component="h1" className="rl-pane-title">
+                    Resume content
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {filledCount} of {sections.length} sections filled
+                  </Text>
+                </Stack>
+                <Progress
+                  className="rl-progress-track"
+                  value={(filledCount / sections.length) * 100}
+                  size="sm"
+                  aria-label={`${filledCount} of ${sections.length} sections filled`}
+                />
+              </div>
+              <ScrollArea style={{ flex: 1 }} px={{ base: "sm", sm: "md" }} py="md" type="auto">
+                <Accordion
+                  value={openSection}
+                  onChange={setOpenSection}
+                  variant="unstyled"
+                  chevronPosition="right"
+                  classNames={{
+                    item: "rl-section-item",
+                    control: "rl-section-control",
+                    content: "rl-section-content",
+                  }}
+                  pb="xl"
+                >
+                  {sections.map((section) => {
+                    const SectionIcon = SECTION_ICONS[section.id];
+                    const status = statuses.get(section.id);
+                    const hidden =
+                      section.id !== "contact" &&
+                      document.sectionVisibility[section.id] === false;
+                    return (
+                      <Accordion.Item key={section.id} value={section.id}>
+                        <Accordion.Control
+                          aria-label={`${section.label} section`}
+                          ref={(element) => {
+                            if (element) accordionRefs.current.set(section.id, element);
+                            else accordionRefs.current.delete(section.id);
+                          }}
+                        >
+                          <Group gap="sm" wrap="nowrap">
+                            <span
+                              className="rl-section-icon"
+                              data-filled={status?.filled || undefined}
+                              aria-hidden
+                            >
+                              <SectionIcon size={18} />
+                            </span>
+                            <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
+                              <Group gap={6} wrap="nowrap">
+                                <Text component="span" className="rl-section-title" truncate>
+                                  {section.label}
+                                </Text>
+                                {status?.filled && (
+                                  <IconCircleCheck
+                                    size={15}
+                                    className="rl-section-check"
+                                    aria-hidden
+                                  />
+                                )}
+                                {hidden && (
+                                  <Badge size="xs" variant="light" color="gray">
+                                    Hidden
+                                  </Badge>
+                                )}
+                              </Group>
+                              <Text component="span" className="rl-section-meta" truncate>
+                                {status?.summary}
+                              </Text>
+                            </Stack>
+                          </Group>
+                        </Accordion.Control>
+                        <Accordion.Panel>
+                          {section.id === "contact" ? (
+                            <ContactForm />
+                          ) : (
+                            <SectionForms section={section.id} />
+                          )}
+                        </Accordion.Panel>
+                      </Accordion.Item>
+                    );
+                  })}
+                </Accordion>
+              </ScrollArea>
+            </section>
+
+            {/* Right: preview */}
+            <section
+              data-tour="preview"
+              className={`editor-preview-pane${mobileTab === "preview" ? "" : " editor-pane-hidden-mobile"}`}
+              aria-label="Live resume preview"
+            >
+              <div className="rl-pane-header">
+                <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+                  <IconEye
+                    size={16}
+                    color="var(--color-text-muted)"
+                    aria-hidden
+                    style={{ flexShrink: 0 }}
+                  />
+                  <Text component="h2" className="rl-pane-title">
+                    Preview
+                  </Text>
+                  <Text size="xs" c="dimmed" truncate>
+                    {templateName} · {settings.pageSize}
+                  </Text>
+                </Group>
+                <Group gap="xs" wrap="nowrap">
+                  <Box visibleFrom="sm">
+                    <PageFitBadge />
+                  </Box>
                   <Button
                     variant="default"
                     size="compact-sm"
-                    leftSection={<IconRobot size={14} />}
-                    disabled={!aiEnabled}
-                    onClick={() => openPanel("ai")}
+                    leftSection={<IconPalette size={14} />}
+                    onClick={() => openPanel("template")}
                   >
-                    AI
+                    Design
                   </Button>
-                </span>
-              </Tooltip>
-              <Button
-                variant="default"
-                size="compact-sm"
-                leftSection={<IconMail size={14} />}
-                onClick={() => openPanel("cover")}
+                </Group>
+              </div>
+              <div className="rl-preview-stage">
+                <PreviewScaler padding={isMobile ? 12 : 28}>
+                  <PreviewBreakDocument innerRef={printRef} />
+                </PreviewScaler>
+              </div>
+            </section>
+          </div>
+
+          {/* Drawer panels */}
+          {PANEL_IDS.map((id) => {
+            const meta = PANEL_META[id];
+            return (
+              <Drawer
+                key={id}
+                opened={panel === id}
+                onClose={() => setPanel("none")}
+                title={
+                  <PanelTitle
+                    icon={meta.icon}
+                    title={meta.title}
+                    description={meta.description}
+                  />
+                }
+                position="right"
+                size={isMobile ? "100%" : id === "cover" ? "lg" : "md"}
+                padding="lg"
               >
-                Cover letter
-              </Button>
-              <Button
-                variant="default"
-                size="compact-sm"
-                leftSection={<IconLayoutGrid size={14} />}
-                data-tour="template"
-                onClick={() => openPanel("template")}
-              >
-                Template
-              </Button>
-              <Button
-                size="compact-sm"
-                leftSection={<IconFileTypePdf size={14} />}
-                onClick={triggerPrint}
-              >
-                PDF
-              </Button>
-              <Tooltip label="Download JSON backup" withArrow>
-                <ActionIcon
-                  variant="default"
-                  size="lg"
-                  onClick={() => exportJson(document, settings, coverLetter)}
-                  aria-label="Export JSON"
+                {id === "template" && <TemplatePanel />}
+                {id === "ats" && <AtsPanel onJumpToSection={jumpToSection} />}
+                {id === "ai" && <AiPanel />}
+                {id === "import" && <ImportPanel />}
+                {id === "cover" && <CoverLetterPanel onJumpToSection={jumpToSection} />}
+              </Drawer>
+            );
+          })}
+          <Modal
+            opened={printHintOpen}
+            onClose={() => setPrintHintOpen(false)}
+            title={
+              <PanelTitle
+                icon={IconFileTypePdf}
+                title="Getting a clean PDF"
+                description="One browser setting to change"
+              />
+            }
+            centered
+            size="lg"
+          >
+            <Stack gap="sm">
+              <Text size="sm">
+                The browser adds its own header and footer when printing: the date,
+                the page title, the site URL and the page number. Those lines are
+                drawn outside the page, in the margin area, so a stylesheet cannot
+                remove them.
+              </Text>
+              <Text size="sm">
+                In the print dialog, open <strong>More settings</strong> and clear{" "}
+                <strong>Headers and footers</strong>. Choose <strong>Save as PDF</strong> as
+                the destination, and set margins to <strong>None</strong> or{" "}
+                <strong>Default</strong>, because the resume supplies its own margins.
+              </Text>
+              <Alert color="brand" variant="light" icon={<IconInfoCircle size={16} />}>
+                Your page breaks, margins and page count are already correct. This
+                setting only affects the browser&apos;s extra text around the page.
+              </Alert>
+              <Group justify="flex-end" mt="xs">
+                <Button
+                  leftSection={<IconFileTypePdf size={16} />}
+                  onClick={() => {
+                    setPrintHintOpen(false);
+                    triggerPrint();
+                  }}
                 >
-                  <IconDownload size={16} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-          )}
-        </Group>
-      </AppShell.Header>
-
-      <AppShell.Main>
-        {importedAt && (
-          <Group
-            justify="space-between"
-            style={{
-              background: "var(--color-surface-muted)",
-              borderBottom: "1px solid var(--color-border)",
-            }}
-            px="md"
-            py={6}
-          >
-            <Text size="xs" c="var(--color-text)">
-              Import detected content — review each section before saving.
-            </Text>
-            <Button
-              variant="subtle"
-              size="compact-xs"
-              color="brand"
-              onClick={() => useResumeStore.setState({ importedAt: null })}
-            >
-              Dismiss
-            </Button>
-          </Group>
-        )}
-
-        {/* Mobile toggle */}
-        <Box hiddenFrom="md" p="xs" data-tour="mobile-tabs">
-          <SegmentedControl
-            fullWidth
-            size="xs"
-            value={mobileTab}
-            onChange={(v) => setMobileTab(v as MobileTab)}
-            data={[
-              { value: "form", label: "Edit" },
-              { value: "preview", label: "Preview" },
-            ]}
+                  Download PDF
+                </Button>
+              </Group>
+            </Stack>
+          </Modal>
+          <EditorTour
+            enabled={tourEnabled}
+            isEmpty={isEmpty}
+            isMobile={isMobile}
+            onBeforeStart={() => setMobileTab("form")}
           />
-        </Box>
-
-        {/* Split pane */}
-        <Group align="stretch" gap={0} wrap="nowrap" style={{ flex: 1, minHeight: 0 }}>
-          {/* Left: form */}
-          <Box
-            className={`editor-form-pane${mobileTab === "form" ? "" : " editor-pane-hidden-mobile"}`}
-            data-tour="form"
-            w={{ base: "100%", md: "40%" }}
-            style={{
-              flexDirection: "column",
-              overflow: "hidden",
-              borderRight: "1px solid var(--color-border)",
-            }}
-            data-show-desktop
-          >
-            <ScrollArea style={{ flex: 1 }} px="sm" py="xs">
-              <Accordion
-                value={openSection}
-                onChange={setOpenSection}
-                variant="separated"
-                radius="md"
-                styles={{
-                  item: { background: "var(--color-surface-raised)" },
-                  content: { paddingTop: "var(--mantine-spacing-sm)" },
-                }}
-              >
-                <Accordion.Item value="contact">
-                  <Accordion.Control
-                    aria-label="Contact section"
-                    ref={(element) => {
-                      if (element) accordionRefs.current.set("contact", element);
-                      else accordionRefs.current.delete("contact");
-                    }}
-                  >
-                    Contact
-                  </Accordion.Control>
-                  <Accordion.Panel>
-                    <ContactForm />
-                  </Accordion.Panel>
-                </Accordion.Item>
-                {SECTION_TABS.map((tab) => (
-                  <Accordion.Item key={tab.id} value={tab.id}>
-                    <Accordion.Control
-                      aria-label={`${tabLabel(tab)} section`}
-                      ref={(element) => {
-                        if (element) accordionRefs.current.set(tab.id, element);
-                        else accordionRefs.current.delete(tab.id);
-                      }}
-                    >
-                      {tabLabel(tab)}
-                    </Accordion.Control>
-                    <Accordion.Panel>
-                      <SectionForms section={tab.id} />
-                    </Accordion.Panel>
-                  </Accordion.Item>
-                ))}
-              </Accordion>
-            </ScrollArea>
-          </Box>
-
-          {/* Right: preview */}
-          <Box
-            flex={1}
-            miw={0}
-            data-tour="preview"
-            className={`editor-preview-pane${mobileTab === "preview" ? "" : " editor-pane-hidden-mobile"}`}
-            aria-label="Live resume preview"
-          >
-            <PreviewScaler>
-              <PreviewBreakDocument innerRef={printRef} />
-            </PreviewScaler>
-          </Box>
-        </Group>
-
-        {/* Drawer panels */}
-        <Drawer
-          opened={panel === "template"}
-          onClose={() => setPanel("none")}
-          title="Template & customization"
-          position="right"
-          size={isMobile ? "100%" : "md"}
-          padding="md"
-        >
-          <TemplatePanel />
-        </Drawer>
-        <Drawer
-          opened={panel === "ats"}
-          onClose={() => setPanel("none")}
-          title="ATS Score"
-          position="right"
-          size={isMobile ? "100%" : "md"}
-          padding="md"
-        >
-          <AtsPanel onJumpToSection={jumpToSection} />
-        </Drawer>
-        <Drawer
-          opened={panel === "ai"}
-          onClose={() => setPanel("none")}
-          title="AI assistant"
-          position="right"
-          size={isMobile ? "100%" : "md"}
-          padding="md"
-        >
-          <AiPanel />
-        </Drawer>
-        <Drawer
-          opened={panel === "import"}
-          onClose={() => setPanel("none")}
-          title="Import resume"
-          position="right"
-          size={isMobile ? "100%" : "md"}
-          padding="md"
-        >
-          <ImportPanel />
-        </Drawer>
-        <Drawer
-          opened={panel === "cover"}
-          onClose={() => setPanel("none")}
-          title="Cover letter"
-          position="right"
-          size={isMobile ? "100%" : "md"}
-          padding="md"
-        >
-          <CoverLetterPanel onJumpToSection={jumpToSection} />
-        </Drawer>
-        <Modal
-          opened={printHintOpen}
-          onClose={() => setPrintHintOpen(false)}
-          title="Getting a clean PDF"
-          centered
-        >
-          <Stack gap="sm">
-            <Text size="sm">
-              The browser adds its own header and footer when printing: the date,
-              the page title, the site URL and the page number. Those lines are
-              drawn outside the page, in the margin area, so a stylesheet cannot
-              remove them.
-            </Text>
-            <Text size="sm">
-              In the print dialog, open <strong>More settings</strong> and clear{" "}
-              <strong>Headers and footers</strong>. Choose <strong>Save as PDF</strong> as
-              the destination, and set margins to <strong>None</strong> or{" "}
-              <strong>Default</strong>, because the resume supplies its own margins.
-            </Text>
-            <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
-              Your page breaks, margins and page count are already correct. This
-              setting only affects the browser&apos;s extra text around the page.
-            </Alert>
-          </Stack>
-        </Modal>
-        <EditorTour
-          enabled={tourEnabled}
-          isEmpty={isEmpty}
-          isMobile={isMobile}
-          onBeforeStart={() => setMobileTab("form")}
-        />
         </AppShell.Main>
       </AppShell>
     </PreviewMeasurementProvider>

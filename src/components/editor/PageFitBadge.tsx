@@ -36,7 +36,7 @@ export function PageFitBadge() {
       ? "yellow"
       : fill < 45
         ? "gray"
-        : "teal";
+        : "brand";
 
   const tooltip = pageBreaksPlanned
     ? "Each section is kept whole, so a section that would cross the bottom margin starts on the next page instead. Page size, font size and margins rebalance the result."

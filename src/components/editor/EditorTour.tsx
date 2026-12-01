@@ -37,7 +37,7 @@ const DESKTOP_STEPS: DriveStep[] = [
     popover: {
       title: "Pick a template",
       description:
-        "Open Template to choose from 12 pre-built ATS-safe templates, then adjust font, color, spacing, and section order.",
+        "Open Design to choose from 12 pre-built ATS-safe templates, then adjust font, color, spacing, and section order.",
     },
   },
   {
@@ -83,7 +83,7 @@ const MOBILE_STEPS: DriveStep[] = [
     popover: {
       title: "Pick a template",
       description:
-        "Open this menu and choose Template to pick from 12 pre-built ATS-safe templates, then export as PDF.",
+        "Open this menu and choose Design to pick from 12 pre-built ATS-safe templates, then export as PDF.",
     },
   },
 ];

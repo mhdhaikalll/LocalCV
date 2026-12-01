@@ -20,7 +20,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  ThemeIcon,
   Title,
   Tooltip,
   UnstyledButton,
@@ -33,10 +32,12 @@ import {
   IconFileTypePdf,
   IconGauge,
   IconLock,
+  IconPencil,
   IconTemplate,
   IconWifiOff,
 } from "@tabler/icons-react";
 import { ResumeFrame } from "./ResumeFrame";
+import { LogoMark } from "@/components/brand/Logo";
 import {
   buildSampleDocument,
   buildSampleSettings,
@@ -61,14 +62,17 @@ const NAV_LINKS = [
 
 const STEPS = [
   {
+    icon: IconPencil,
     title: "Write the content",
     body: "Fill in the sections that matter, in the order you want them read. The preview updates as you type, and your work saves in this browser.",
   },
   {
+    icon: IconGauge,
     title: "Check how it reads",
     body: "Run the built-in ATS checks, then paste a job post to see which required terms your resume already covers and which are missing.",
   },
   {
+    icon: IconFileTypePdf,
     title: "Export and send",
     body: "Print to PDF with selectable text, or keep a JSON backup you can import later. No watermark, no forced sign-up screen.",
   },
@@ -90,6 +94,13 @@ const PRIVACY_POINTS = [
     title: "You keep the file",
     body: "PDFs are generated locally through your browser's print pipeline, so the text stays searchable and machine-readable.",
   },
+];
+
+const STATS = [
+  { value: String(TEMPLATE_REGISTRY.length), label: "ATS-safe templates" },
+  { value: "40+", label: "Deterministic ATS checks" },
+  { value: "0", label: "Files uploaded to a server" },
+  { value: "$0", label: "No paywall, no watermark" },
 ];
 
 function scoreColor(score: number): string {
@@ -130,14 +141,14 @@ export function LandingPage() {
       <header className="landing-header">
         <Container size="lg" h="100%">
           <Group justify="space-between" h="100%" wrap="nowrap">
-            <Group gap={10} wrap="nowrap">
-              <span className="landing-mark" aria-hidden />
-              <Text fw={700} size="lg" className="landing-wordmark">
+            <a href="#top" className="rl-brand" aria-label="ResumeLah, back to top">
+              <LogoMark />
+              <Text component="span" fw={700} size="lg" className="rl-wordmark">
                 ResumeLah
               </Text>
-            </Group>
+            </a>
 
-            <Group gap={28} component="nav" aria-label="Sections" visibleFrom="md">
+            <Group gap={4} component="nav" aria-label="Sections" visibleFrom="md">
               {NAV_LINKS.map((link) => (
                 <a key={link.href} href={link.href} className="landing-nav-link">
                   {link.label}
@@ -161,7 +172,13 @@ export function LandingPage() {
                   <IconBrandGithub size={19} />
                 </ActionIcon>
               </Tooltip>
-              <Button component={Link} href="/resume" size="sm" visibleFrom="sm">
+              <Button
+                component={Link}
+                href="/resume"
+                size="sm"
+                visibleFrom="sm"
+                rightSection={<IconArrowRight size={15} />}
+              >
                 Open editor
               </Button>
               <Burger
@@ -216,18 +233,22 @@ export function LandingPage() {
       <main id="main">
         {/* Hero */}
         <Box component="section" className="landing-hero">
-          <Container size="lg" py={{ base: 48, md: 80 }}>
+          <Container size="lg" py={{ base: 56, md: 96 }}>
             <SimpleGrid
               cols={{ base: 1, md: 2 }}
-              spacing={{ base: 40, md: 64 }}
+              spacing={{ base: 48, md: 64 }}
               style={{ alignItems: "center" }}
             >
-              <Stack gap="lg">
-                <Text className="landing-eyebrow">Free resume builder</Text>
+              <Stack gap="xl">
+                <span className="landing-pill">
+                  <span className="landing-pill-tag">Free</span>
+                  Open source resume builder
+                </span>
                 <Title order={1} className="landing-title">
-                  A resume that reads cleanly to people and to software.
+                  A resume that reads cleanly to{" "}
+                  <span className="landing-highlight">people and to software.</span>
                 </Title>
-                <Text size="lg" c="dimmed" className="landing-lede">
+                <Text className="landing-lede">
                   Write it in your browser, check it against real ATS checks, and export a
                   PDF. No account, no uploads, and nothing to unsubscribe from.
                 </Text>
@@ -235,12 +256,12 @@ export function LandingPage() {
                   <Button
                     component={Link}
                     href="/resume"
-                    size="md"
-                    rightSection={<IconArrowRight size={17} />}
+                    size="lg"
+                    rightSection={<IconArrowRight size={18} />}
                   >
                     Start building
                   </Button>
-                  <Button component="a" href="#templates" size="md" variant="default">
+                  <Button component="a" href="#templates" size="lg" variant="default">
                     Browse templates
                   </Button>
                 </Group>
@@ -259,9 +280,16 @@ export function LandingPage() {
               <Box>
                 <Box className="preview-card">
                   <Group justify="space-between" className="preview-toolbar" wrap="nowrap">
-                    <Text size="xs" fw={600} className="preview-toolbar-label">
-                      Live preview
-                    </Text>
+                    <Group gap={10} wrap="nowrap">
+                      <span className="preview-toolbar-dots" aria-hidden>
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <Text size="xs" fw={600} className="preview-toolbar-label">
+                        Live preview
+                      </Text>
+                    </Group>
                     <Group gap={6} wrap="nowrap">
                       {SAMPLE_PALETTES.map((palette, index) => (
                         <UnstyledButton
@@ -310,10 +338,24 @@ export function LandingPage() {
           </Container>
         </Box>
 
+        {/* At a glance */}
+        <Box component="section" className="landing-stats" aria-label="At a glance">
+          <Container size="lg" py={{ base: 32, md: 40 }}>
+            <SimpleGrid cols={{ base: 2, md: 4 }} spacing={{ base: 24, md: 32 }}>
+              {STATS.map((stat) => (
+                <div key={stat.label} className="landing-stat">
+                  <Text className="landing-stat-value">{stat.value}</Text>
+                  <Text className="landing-stat-label">{stat.label}</Text>
+                </div>
+              ))}
+            </SimpleGrid>
+          </Container>
+        </Box>
+
         {/* How it works */}
         <Box component="section" id="how-it-works" className="landing-section">
-          <Container size="lg" py={{ base: 48, md: 72 }}>
-            <Stack gap={8} maw={560}>
+          <Container size="lg" py={{ base: 64, md: 96 }}>
+            <Stack gap={12} maw={560}>
               <Text className="landing-eyebrow">Three passes</Text>
               <Title order={2} className="landing-h2">
                 Write it once. Check it properly. Send it.
@@ -324,14 +366,21 @@ export function LandingPage() {
               </Text>
             </Stack>
 
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={32} mt={40}>
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={{ base: 16, md: 24 }} mt={40}>
               {STEPS.map((step, index) => (
-                <Box key={step.title} className="step">
-                  <Text className="step-number">{String(index + 1).padStart(2, "0")}</Text>
-                  <Text fw={600} mt={10}>
+                <Box key={step.title} className="feature-card">
+                  <Group justify="space-between" align="flex-start">
+                    <span className="feature-icon" aria-hidden>
+                      <step.icon size={22} />
+                    </span>
+                    <Text className="step-number">
+                      Step {String(index + 1).padStart(2, "0")}
+                    </Text>
+                  </Group>
+                  <Text fw={700} size="lg" mt={18} c="var(--color-heading)">
                     {step.title}
                   </Text>
-                  <Text size="sm" c="dimmed" mt={6}>
+                  <Text size="sm" className="landing-body" mt={6}>
                     {step.body}
                   </Text>
                 </Box>
@@ -374,10 +423,10 @@ export function LandingPage() {
 
         {/* Templates */}
         <Box component="section" id="templates" className="landing-section landing-section-muted">
-          <Container size="lg" py={{ base: 48, md: 72 }}>
+          <Container size="lg" py={{ base: 64, md: 96 }}>
             <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={{ base: 40, md: 56 }}>
               <Stack gap="lg">
-                <Stack gap={8}>
+                <Stack gap={12}>
                   <Text className="landing-eyebrow">Templates</Text>
                   <Title order={2} className="landing-h2">
                     Twelve layouts, one reading order.
@@ -480,10 +529,10 @@ export function LandingPage() {
 
         {/* ATS demonstrator */}
         <Box component="section" id="ats" className="landing-section">
-          <Container size="lg" py={{ base: 48, md: 72 }}>
+          <Container size="lg" py={{ base: 64, md: 96 }}>
             <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={{ base: 40, md: 56 }}>
               <Stack gap="lg" style={{ alignSelf: "center" }}>
-                <Stack gap={8}>
+                <Stack gap={12}>
                   <Text className="landing-eyebrow">ATS score</Text>
                   <Title order={2} className="landing-h2">
                     A score you can reason about.
@@ -500,9 +549,9 @@ export function LandingPage() {
                 </Stack>
 
                 <Box className="ats-note">
-                  <ThemeIcon variant="light" color="brand" size="lg" radius="md">
-                    <IconGauge size={20} />
-                  </ThemeIcon>
+                  <span className="feature-icon" aria-hidden>
+                    <IconGauge size={22} />
+                  </span>
                   <Box>
                     <Text size="sm" fw={600}>
                       Try it on the sample resume
@@ -632,8 +681,8 @@ export function LandingPage() {
 
         {/* Privacy */}
         <Box component="section" id="privacy" className="landing-section landing-section-muted">
-          <Container size="lg" py={{ base: 48, md: 72 }}>
-            <Stack gap={8} maw={600}>
+          <Container size="lg" py={{ base: 64, md: 96 }}>
+            <Stack gap={12} maw={600}>
               <Text className="landing-eyebrow">Privacy</Text>
               <Title order={2} className="landing-h2">
                 Your resume stays where you wrote it.
@@ -644,16 +693,16 @@ export function LandingPage() {
               </Text>
             </Stack>
 
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={32} mt={40}>
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={{ base: 16, md: 24 }} mt={40}>
               {PRIVACY_POINTS.map((point) => (
-                <Box key={point.title} className="privacy-point">
-                  <ThemeIcon variant="light" color="brand" size={38} radius="md">
-                    <point.icon size={20} />
-                  </ThemeIcon>
-                  <Text fw={600} mt={12}>
+                <Box key={point.title} className="feature-card">
+                  <span className="feature-icon" aria-hidden>
+                    <point.icon size={22} />
+                  </span>
+                  <Text fw={700} size="lg" mt={18} c="var(--color-heading)">
                     {point.title}
                   </Text>
-                  <Text size="sm" c="dimmed" mt={6}>
+                  <Text size="sm" className="landing-body" mt={6}>
                     {point.body}
                   </Text>
                 </Box>
@@ -664,9 +713,9 @@ export function LandingPage() {
 
         {/* FAQ */}
         <Box component="section" id="faq" className="landing-section">
-          <Container size="md" py={{ base: 48, md: 72 }}>
+          <Container size="md" py={{ base: 64, md: 96 }}>
             <Stack gap="xl">
-              <Stack gap={8}>
+              <Stack gap={12}>
                 <Text className="landing-eyebrow">Questions</Text>
                 <Title order={2} className="landing-h2">
                   Answers before you start
@@ -697,40 +746,46 @@ export function LandingPage() {
         </Box>
 
         {/* Closing CTA */}
-        <Box component="section" className="landing-cta">
-          <Container size="lg" py={{ base: 48, md: 64 }}>
-            <Group justify="space-between" gap="xl" wrap="wrap">
-              <Stack gap={6} maw={520}>
-                <Title order={2} className="landing-h2">
-                  Start with a blank page or an existing file.
-                </Title>
-                <Text c="dimmed">
-                  Import a PDF or DOCX, or type the first section yourself. Nothing is
-                  committed until you decide to export.
-                </Text>
-              </Stack>
-              <Group gap="sm">
-                <Button
-                  component={Link}
-                  href="/resume"
-                  size="md"
-                  rightSection={<IconArrowRight size={17} />}
-                >
-                  Open the editor
-                </Button>
-                <Button
-                  component="a"
-                  href={SITE.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  size="md"
-                  variant="default"
-                  leftSection={<IconBrandGithub size={17} />}
-                >
-                  View source
-                </Button>
+        <Box component="section" className="landing-cta-wrap" aria-labelledby="cta-title">
+          <Container size="lg" py={{ base: 48, md: 80 }}>
+            <Box className="landing-cta" px={{ base: 24, md: 56 }} py={{ base: 36, md: 56 }}>
+              <Group justify="space-between" gap="xl" wrap="wrap" align="center">
+                <Stack gap={10} maw={540}>
+                  <Title order={2} id="cta-title" className="landing-h2 landing-cta-title">
+                    Start with a blank page or an existing file.
+                  </Title>
+                  <Text className="landing-cta-body">
+                    Import a PDF or DOCX, or type the first section yourself. Nothing is
+                    committed until you decide to export.
+                  </Text>
+                </Stack>
+                <Group gap="sm">
+                  <Button
+                    component={Link}
+                    href="/resume"
+                    size="lg"
+                    color="white"
+                    c="var(--color-cta-band)"
+                    rightSection={<IconArrowRight size={18} />}
+                  >
+                    Open the editor
+                  </Button>
+                  <Button
+                    component="a"
+                    href={SITE.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    size="lg"
+                    variant="outline"
+                    color="white"
+                    leftSection={<IconBrandGithub size={18} />}
+                    style={{ borderColor: "rgb(255 255 255 / 0.4)" }}
+                  >
+                    View source
+                  </Button>
+                </Group>
               </Group>
-            </Group>
+            </Box>
           </Container>
         </Box>
       </main>
@@ -739,9 +794,11 @@ export function LandingPage() {
         <Container size="lg" py="xl">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing={32}>
             <Stack gap={8}>
-              <Group gap={8}>
-                <span className="landing-mark" aria-hidden />
-                <Text fw={700}>ResumeLah</Text>
+              <Group gap={10}>
+                <LogoMark size={26} />
+                <Text fw={700} className="rl-wordmark">
+                  ResumeLah
+                </Text>
               </Group>
               <Text size="sm" c="dimmed" maw={280}>
                 A local-first resume builder. Open source, no account, no uploads.
@@ -749,7 +806,7 @@ export function LandingPage() {
             </Stack>
 
             <Stack gap={8}>
-              <Text size="xs" fw={600} tt="uppercase" className="landing-footer-heading">
+              <Text className="landing-footer-heading">
                 Product
               </Text>
               <a href="#templates" className="landing-footer-link">
@@ -764,7 +821,7 @@ export function LandingPage() {
             </Stack>
 
             <Stack gap={8}>
-              <Text size="xs" fw={600} tt="uppercase" className="landing-footer-heading">
+              <Text className="landing-footer-heading">
                 Elsewhere
               </Text>
               <a

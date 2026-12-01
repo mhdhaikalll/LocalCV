@@ -95,33 +95,40 @@ export function AtsPanel({
 
   return (
     <Stack gap="md">
-      <Group wrap="nowrap">
-        <RingProgress
-          size={90}
-          thickness={8}
-          roundCaps
-          sections={[{ value: result.total, color: scoreColor(result.total) }]}
-          label={
-            <Text ta="center" fw={700} size="lg">
-              {result.total}
+      <Card withBorder padding="md" bg="var(--color-surface-muted)">
+        <Group wrap="nowrap" gap="md" align="center">
+          <RingProgress
+            size={96}
+            thickness={9}
+            roundCaps
+            sections={[{ value: result.total, color: scoreColor(result.total) }]}
+            label={
+              <Text ta="center" fw={800} size="xl" style={{ fontVariantNumeric: "tabular-nums" }}>
+                {result.total}
+              </Text>
+            }
+            aria-label={`ATS score ${result.total} of 100`}
+          />
+          <Stack gap={4} style={{ minWidth: 0 }}>
+            <Text fw={700} size="md">
+              {result.total >= 75 ? "Strong" : result.total >= 50 ? "Fair" : "Needs work"}
+              <Text span c="dimmed" fw={500} size="sm">
+                {" "}
+                · {result.hasJobDescription ? "with job post" : "no job post yet"}
+              </Text>
             </Text>
-          }
-          aria-label={`ATS score ${result.total} of 100`}
-        />
-        <Stack gap={2}>
-          <Text size="xs" c="dimmed">
-            Deterministic local score — identical input always yields the same score.
-          </Text>
-          <Text size="xs" c="dimmed">
-            Keyword matching understands word stems (&quot;managed&quot; matches
-            &quot;manage&quot;), two- and three-word phrases such as &quot;machine
-            learning&quot;, and common skill aliases like React.js and K8s.
-          </Text>
-          <Text size="xs" c="dimmed">
-            This is a heuristic, not an ATS emulator.
-          </Text>
-        </Stack>
-      </Group>
+            <Text size="xs" c="dimmed">
+              Deterministic local score: identical input always yields the same score.
+              It is a heuristic, not an ATS emulator.
+            </Text>
+          </Stack>
+        </Group>
+        <Text size="xs" c="dimmed" mt="sm">
+          Keyword matching understands word stems (&quot;managed&quot; matches
+          &quot;manage&quot;), two- and three-word phrases such as &quot;machine
+          learning&quot;, and common skill aliases like React.js and K8s.
+        </Text>
+      </Card>
 
       {result.categories.map((cat) => (
         <Card key={cat.id} withBorder radius="md" padding="sm">

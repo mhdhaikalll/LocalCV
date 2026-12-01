@@ -3,9 +3,8 @@
 import {
   ActionIcon,
   Badge,
-  Card,
   ColorInput,
-  Fieldset,
+  Divider,
   Group,
   Select,
   SimpleGrid,
@@ -16,7 +15,12 @@ import {
   UnstyledButton,
   VisuallyHidden,
 } from "@mantine/core";
-import { IconArrowDown, IconArrowUp, IconGripVertical } from "@tabler/icons-react";
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconCircleCheckFilled,
+  IconGripVertical,
+} from "@tabler/icons-react";
 import { useResumeStore } from "@/lib/store/resume-store";
 import { TEMPLATE_REGISTRY } from "@/lib/templates/registry";
 import { FONT_STACKS } from "@/lib/templates/style-context";
@@ -49,45 +53,53 @@ export function TemplatePanel() {
 
   return (
     <Stack gap="lg">
-      <SimpleGrid cols={2}>
-        {TEMPLATE_REGISTRY.map((t) => (
-          <UnstyledButton
-            key={t.id}
-            onClick={() => patch({ templateId: t.id })}
-            aria-pressed={settings.templateId === t.id}
-          >
-            <Card
-              withBorder
-              radius="md"
-              padding="sm"
-              style={{
-                borderColor:
-                  settings.templateId === t.id
-                    ? "var(--mantine-color-brand-6)"
-                    : undefined,
-                background:
-                  settings.templateId === t.id
-                    ? // A brand tint, not brand-0: that shade is near-white and
-                      // would leave the selected card brighter than the panel in
-                      // dark mode.
-                      "color-mix(in srgb, var(--mantine-color-brand-6) 14%, transparent)"
-                    : undefined,
-              }}
-            >
-              <Text size="sm" fw={600}>
-                {t.name}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {t.description}
-              </Text>
-              <Badge size="xs" variant="light" color="gray" mt={4}>
-                {t.columns === 2 ? "2 columns" : "single column"} · ATS safe
-                {t.id.startsWith("photo-") ? " · photo" : ""}
-              </Badge>
-            </Card>
-          </UnstyledButton>
-        ))}
-      </SimpleGrid>
+      <Stack gap="xs">
+        <Text className="rl-panel-label">Template</Text>
+        <SimpleGrid cols={2} spacing="xs">
+          {TEMPLATE_REGISTRY.map((t) => {
+            const active = settings.templateId === t.id;
+            return (
+              <UnstyledButton
+                key={t.id}
+                className="choice-card"
+                data-active={active || undefined}
+                onClick={() => patch({ templateId: t.id })}
+                aria-pressed={active}
+              >
+                <Group justify="space-between" gap={4} wrap="nowrap" align="flex-start">
+                  <Text className="choice-card-name">{t.name}</Text>
+                  {active && (
+                    <IconCircleCheckFilled
+                      size={16}
+                      style={{ color: "var(--color-primary)", flexShrink: 0 }}
+                      aria-hidden
+                    />
+                  )}
+                </Group>
+                <Text size="xs" c="dimmed" mt={2} lineClamp={2}>
+                  {t.description}
+                </Text>
+                <Group gap={4} mt={8}>
+                  <Badge size="xs" variant="light" color="gray">
+                    {t.columns === 2 ? "2 columns" : "1 column"}
+                  </Badge>
+                  {t.id.startsWith("photo-") && (
+                    <Badge size="xs" variant="light" color="brand">
+                      Photo
+                    </Badge>
+                  )}
+                </Group>
+              </UnstyledButton>
+            );
+          })}
+        </SimpleGrid>
+        <Text size="xs" c="dimmed">
+          Every template is ATS-safe: real text in a linear reading order.
+        </Text>
+      </Stack>
+
+      <Divider />
+      <Text className="rl-panel-label">Typography</Text>
 
       <Select
         label={`Font family ${descriptor && !descriptor.customizable.font ? "(locked for this template)" : ""}`}
@@ -111,6 +123,8 @@ export function TemplatePanel() {
         />
       </div>
 
+      <Divider />
+      <Text className="rl-panel-label">Colours</Text>
       <SimpleGrid cols={2}>
         <ColorInput
           label="Primary color"
@@ -137,6 +151,8 @@ export function TemplatePanel() {
         />
       </div>
 
+      <Divider />
+      <Text className="rl-panel-label">Page</Text>
       <SimpleGrid cols={2}>
         <Select
           label="Page size"
@@ -175,7 +191,14 @@ export function TemplatePanel() {
         />
       </div>
 
-      <Fieldset legend="Section order">
+      <Divider />
+      <Stack gap={2}>
+        <Text className="rl-panel-label">Section order</Text>
+        <Text size="xs" c="dimmed">
+          Drag the handle, or use the arrows, to change the order sections print in.
+        </Text>
+      </Stack>
+      <div>
         <div role="list" aria-roledescription="sortable list" style={{ position: "relative" }}>
           {sort.indicatorTop !== null && sort.activeId !== null && (
             <div
@@ -186,7 +209,7 @@ export function TemplatePanel() {
                 right: 0,
                 top: sort.indicatorTop - 1,
                 height: 2,
-                background: "var(--mantine-color-brand-6)",
+                background: "var(--color-primary-ring)",
                 borderRadius: 1,
                 pointerEvents: "none",
                 zIndex: 2,
@@ -201,15 +224,14 @@ export function TemplatePanel() {
                 key={id}
                 role="listitem"
                 ref={(element) => sort.setRowRef(id, element)}
+                className="sort-row"
                 justify="space-between"
                 wrap="nowrap"
                 gap={4}
-                py={4}
                 style={{
                   position: "relative",
                   touchAction: "pan-y",
-                  background: "var(--color-surface-raised)",
-                  boxShadow: dragging ? "0 2px 8px rgba(0, 0, 0, 0.16)" : undefined,
+                  boxShadow: dragging ? "var(--mantine-shadow-md)" : undefined,
                   zIndex: dragging ? 1 : undefined,
                 }}
               >
@@ -226,7 +248,7 @@ export function TemplatePanel() {
                   >
                     <IconGripVertical size={14} />
                   </ActionIcon>
-                  <Text size="sm" style={{ textTransform: "capitalize" }}>
+                  <Text size="sm" fw={500} style={{ textTransform: "capitalize" }}>
                     {label}
                   </Text>
                 </Group>
@@ -261,7 +283,7 @@ export function TemplatePanel() {
           })}
         </div>
         <VisuallyHidden aria-live="polite">{sort.announcement}</VisuallyHidden>
-      </Fieldset>
+      </div>
     </Stack>
   );
 }
