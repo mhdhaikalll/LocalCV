@@ -1129,6 +1129,571 @@ body {
   }
 }
 
+/* =====================================================================
+   Studio (/studio): the editor that replaces the one above
+   ===================================================================== */
+
+/* The sheets of paper. White with dark ink in both schemes, like the PDF. */
+.resume-pages {
+  text-align: left;
+  /* The same letter widths on screen and in print, so lines break alike. */
+  text-rendering: geometricPrecision;
+}
+
+.resume-page {
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #111827;
+  color-scheme: light;
+  box-shadow: var(--shadow-page);
+}
+
+.resume-page + .resume-page {
+  margin-top: 20px;
+}
+
+.rl-studio {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+
+.rl-studio-message {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.rl-studio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rl-save-status-dot[data-busy] {
+  background: var(--mantine-color-yellow-6);
+  box-shadow: none;
+}
+
+.rl-save-text[data-failed] {
+  color: var(--mantine-color-red-7);
+  font-weight: 600;
+}
+
+[data-mantine-color-scheme="dark"] .rl-save-text[data-failed] {
+  color: var(--mantine-color-red-4);
+}
+
+.rl-alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.rl-pane-tabs {
+  display: none;
+}
+
+.rl-studio-panes {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 248px minmax(380px, 1fr) minmax(420px, 1.15fr);
+}
+
+.rl-outline-pane,
+.rl-edit-pane {
+  min-width: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--color-border);
+}
+
+.rl-outline-pane {
+  padding: 12px 8px;
+  background: var(--color-surface);
+}
+
+.rl-edit-pane {
+  background: var(--color-surface-muted);
+}
+
+.rl-preview-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-stage);
+}
+
+.rl-preview-pane .rl-preview-stage {
+  background-image: none;
+  cursor: text;
+}
+
+.rl-preview-pane [data-marked] {
+  outline: 2px solid var(--color-primary-ring);
+  outline-offset: 4px;
+}
+
+.rl-page-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  padding: 8px 16px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Section and scope headers stay in view, with the formatting buttons. */
+.rl-section-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 12px 6px 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rl-scope-bar {
+  display: block;
+  padding-block: 10px;
+}
+
+.rl-pane-heading {
+  font-size: 1rem;
+}
+
+.rl-heading-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.rl-heading-input input {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  text-overflow: ellipsis;
+}
+
+.rl-section-body {
+  padding: 16px;
+  padding-bottom: 96px;
+}
+
+/* Icon buttons: compact for a mouse, a full target for a finger. */
+.rl-touch {
+  --ai-size: 32px;
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .rl-touch {
+    --ai-size: 44px;
+  }
+  .rl-touch-row {
+    min-height: 44px;
+  }
+  /* The handle and menu share a row with text, so they give up some width. */
+  .rl-line-row .rl-touch,
+  .rl-item-head .rl-touch {
+    width: 34px;
+    min-width: 34px;
+  }
+}
+
+.rl-grip {
+  cursor: grab;
+  touch-action: none;
+}
+
+.rl-item-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.3;
+}
+
+/* Outline */
+.rl-outline-row {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+.rl-outline-row:hover {
+  background: var(--color-surface-sunken);
+}
+
+.rl-outline-row[data-active] {
+  background: var(--color-primary-soft);
+}
+
+.rl-outline-row[data-active] .rl-outline-button svg {
+  color: var(--color-primary);
+}
+
+.rl-outline-button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.rl-outline-button svg {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+/* No handle beside it, so it lines up with the ones that have one. */
+.rl-outline-button[data-fixed] {
+  padding-left: 36px;
+}
+
+@media (pointer: coarse) {
+  .rl-outline-button[data-fixed] {
+    padding-left: 48px;
+  }
+}
+
+.rl-outline-row[data-hidden] .rl-outline-button,
+.rl-item[data-hidden] .rl-item-toggle,
+.rl-line-row[data-hidden] .rl-line-main,
+.rl-chip[data-hidden] {
+  opacity: 0.6;
+}
+
+.rl-line-row[data-hidden] .rl-line-text,
+.rl-chip[data-hidden] {
+  text-decoration: line-through;
+}
+
+.rl-outline-list {
+  min-height: 24px;
+}
+
+.rl-order-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 1.75rem;
+  list-style: decimal;
+  font-size: 0.875rem;
+}
+
+/* Entries, groups, certifications and references */
+.rl-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.rl-item {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.rl-item-head {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+
+.rl-item-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.rl-chevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.rl-item[data-open] > .rl-item-head .rl-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rl-chevron {
+    transition: transform 140ms var(--ease-out);
+  }
+}
+
+.rl-item-body {
+  padding: 4px 14px 14px;
+}
+
+/* One line of text */
+.rl-line-row {
+  display: flex;
+  align-items: flex-start;
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+
+.rl-line-row:hover {
+  background: var(--color-surface-sunken);
+}
+
+.rl-line-row[data-level] {
+  margin-left: 24px;
+}
+
+.rl-line-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rl-line,
+.rl-line-text {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.rl-line-text {
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: text;
+  outline: none;
+}
+
+.rl-line-text:focus,
+.rl-line-text:focus-visible {
+  outline: 2px solid var(--color-primary-ring);
+  outline-offset: -1px;
+  background: var(--color-surface-raised);
+}
+
+@media (pointer: coarse) {
+  .rl-line-text {
+    padding-block: 10px;
+    /* Below 16px, iPhones zoom the page when a field gets focus. */
+    font-size: 1rem;
+  }
+}
+
+.rl-line-placeholder {
+  color: var(--color-text-muted);
+}
+
+.rl-line-text a,
+.rl-inert-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.rl-line-list {
+  min-height: 8px;
+}
+
+.rl-field-line .rl-line-text {
+  padding: 6px 12px;
+}
+
+.rl-field-line {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+
+.rl-field-label {
+  align-items: center;
+  gap: 8px;
+}
+
+.rl-reworded {
+  flex-shrink: 0;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px;
+  border-radius: 50%;
+  background: var(--color-primary-ring);
+}
+
+.rl-text-button {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.rl-item[data-dragging],
+.rl-line-row[data-dragging],
+.rl-outline-row[data-dragging] {
+  position: relative;
+  z-index: 10;
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-card);
+  opacity: 0.92;
+}
+
+.rl-drop-line {
+  position: fixed;
+  z-index: 400;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-primary-ring);
+  pointer-events: none;
+}
+
+/* Skills and languages */
+.rl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.rl-chip {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  font-size: 0.875rem;
+}
+
+.rl-chip:hover {
+  background: var(--color-surface-sunken);
+}
+
+@media (pointer: coarse) {
+  .rl-chip {
+    min-height: 44px;
+  }
+}
+
+.rl-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.rl-add-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.rl-photo {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.rl-photo[data-shape="circle"] {
+  border-radius: 50%;
+}
+
+.rl-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Design controls */
+.rl-studio .choice-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.rl-control-head,
+.rl-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rl-control-head {
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+
+.rl-contact-order li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Narrow: one pane at a time. */
+@media (max-width: 61.99em) {
+  .rl-pane-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .rl-pane-tabs > :last-child {
+    flex: 1;
+  }
+  .rl-studio-header {
+    padding: 0 8px 0 12px;
+  }
+  .rl-studio-panes {
+    display: block;
+  }
+  .rl-outline-pane {
+    display: none;
+  }
+  .rl-edit-pane,
+  .rl-preview-pane {
+    position: absolute;
+    inset: 0;
+    border-right: none;
+  }
+  /* Hidden but still laid out: the page count, length hints and the PDF all
+     come from measuring the preview. */
+  .rl-studio:not([data-pane="preview"]) .rl-preview-pane {
+    visibility: hidden;
+  }
+  .rl-studio[data-pane="preview"] .rl-edit-pane {
+    visibility: hidden;
+  }
+}
+
+#resume-print {
+  display: none;
+}
+
 /* ---- Print stylesheet (08-pdf-export.md) ----
    Attribute-driven rather than id-driven, because the editor now prints two
    different surfaces: the resume and the cover letter. Exactly one node carries
@@ -1199,5 +1764,38 @@ body {
   .page-sheet-edge,
   .page-break-guide {
     display: none !important;
+  }
+}
+
+/* The studio prints a copy of its sheets and nothing else; see
+   `lib/export/print-resume.ts`. */
+@media print {
+  body[data-printing-resume] {
+    min-height: 0;
+    background: #ffffff;
+  }
+  body[data-printing-resume] > :not(#resume-print) {
+    display: none !important;
+  }
+  #resume-print,
+  #resume-print * {
+    visibility: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #resume-print {
+    display: block;
+  }
+  #resume-print .resume-page {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+  #resume-print .resume-page:last-child {
+    break-after: auto;
+  }
+  /* A hair under a full sheet, so rounding cannot push out a blank page. */
+  #resume-print .resume-page:not([data-grows]) {
+    max-height: calc(100vh - 0.5px);
   }
 }

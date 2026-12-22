@@ -205,3 +205,102 @@ describe("repairWorkspace", () => {
     expect(profileIds(ws.profile)).toHaveLength(text);
   });
 });
+
+describe("lines", () => {
+  const ids = (id: string, item = "e1") =>
+    edit.orderedPoints(edit.getResume(ws, id)!, edit.findItem(ws, item) as Entry).map((p) => p.id);
+  const shown = (id: string) =>
+    resolve(id).sections.flatMap((s) => (s.kind === "entries" ? s.items : [])).flatMap((e) => e.points);
+
+  it("inserts several in a row, first or after one", () => {
+    edit.insertPoints(ws, base, "e1", [point("a"), point("b")], "p1");
+    edit.insertPoints(ws, base, "e1", [point("z")], null);
+    expect(ids(base)).toEqual(["z", "p1", "a", "b", "p2", "p3"]);
+  });
+
+  it("inserted from a tailored resume, stays hidden elsewhere and follows its order", () => {
+    edit.reorderChildren(ws, jobA, "e1", ["p3", "p2", "p1"]);
+    const before = lines(base);
+    edit.insertPoints(ws, jobA, "e1", [point("new")], "p3");
+    expect(ids(jobA)).toEqual(["p3", "new", "p2", "p1"]);
+    expect(lines(base)).toEqual(before);
+    expect(lines(jobB)).not.toContain("new");
+  });
+
+  it("moves inside one resume without touching the others", () => {
+    const [b, , other] = everyone();
+    edit.movePoint(ws, jobA, "p3", "e1", 0);
+    expect(ids(jobA)).toEqual(["p3", "p1", "p2"]);
+    expect([everyone()[0], everyone()[2]]).toEqual([b, other]);
+  });
+
+  it("moves to another entry in every resume, keeping its wording", () => {
+    edit.setText(ws, jobA, "p2", fromPlain("Mine"));
+    edit.movePoint(ws, jobA, "p2", "e2", 0);
+    expect(ids(jobA, "e2")).toEqual(["p2", "q1"]);
+    expect(ids(jobA)).toEqual(["p1", "p3"]);
+    expect(lines(jobA)).toContain("Mine");
+    expect(lines(base).filter((line) => line === "p2")).toHaveLength(1);
+    expect(repairWorkspace(ws)).toEqual(ws);
+  });
+
+  it("duplicates the wording shown here", () => {
+    edit.setText(ws, jobA, "p1", fromPlain("Mine"));
+    const copy = edit.duplicatePoint(ws, jobA, "e1", "p1")!;
+    expect(ids(jobA)).toEqual(["p1", copy, "p2", "p3"]);
+    expect(lines(jobA).filter((line) => line === "Mine")).toHaveLength(2);
+    expect(lines(base)).not.toContain("Mine");
+  });
+
+  it("indents for one tailored resume, or for all from the base", () => {
+    const level = (id: string) => shown(id).find((p) => p.id === "p2")!.level;
+    edit.setPointLevel(ws, jobA, "p2", 1);
+    expect([base, jobA, jobB].map(level)).toEqual([0, 1, 0]);
+    edit.setPointLevel(ws, jobA, "p2", 0);
+    expect(edit.getResume(ws, jobA)!.design.points).toEqual({});
+    edit.setPointLevel(ws, base, "p2", 1);
+    expect([base, jobA, jobB].map(level)).toEqual([1, 1, 1]);
+  });
+
+  it("removing an emptied line never loses wording another resume has", () => {
+    edit.setText(ws, jobA, "p1", []);
+    edit.removeEmptyLine(ws, jobA, "p1");
+    expect(lines(jobA)).not.toContain("p1");
+    expect(lines(base)).toContain("p1");
+
+    edit.setText(ws, jobA, "p2", fromPlain("Only here"));
+    edit.setText(ws, base, "p2", []);
+    edit.removeEmptyLine(ws, base, "p2");
+    expect(lines(jobA)).toContain("Only here");
+
+    edit.setText(ws, base, "p3", []);
+    edit.removeEmptyLine(ws, base, "p3");
+    expect(ids(base)).not.toContain("p3");
+  });
+});
+
+describe("styles", () => {
+  it("are set, returned to inherited, and leave nothing behind", () => {
+    const design = () => edit.getResume(ws, base)!.design;
+    edit.updateSectionStyle(ws, base, experience, { bullet: "dash", heading: false });
+    edit.updateSectionStyle(ws, base, null, { bullet: "square" });
+    edit.updateEntryStyle(ws, base, "e1", { textSize: 0.9 });
+    edit.updatePointStyle(ws, base, "p1", { strong: true });
+    edit.updateHeaderStyle(ws, base, { align: "right" });
+    expect(design().sections[experience]).toEqual({ bullet: "dash", heading: false });
+    edit.updateSectionStyle(ws, base, experience, { bullet: undefined, heading: undefined });
+    edit.updateSectionStyle(ws, base, null, { bullet: undefined });
+    edit.updateEntryStyle(ws, base, "e1", { textSize: undefined });
+    edit.updatePointStyle(ws, base, "p1", { strong: undefined });
+    edit.updateHeaderStyle(ws, base, { align: undefined });
+    expect(design()).toMatchObject({ sections: {}, allSections: {}, entries: {}, points: {}, header: {} });
+  });
+
+  it("go when what they style is deleted", () => {
+    edit.updateEntryStyle(ws, jobA, "e1", { textSize: 0.9 });
+    edit.updatePointStyle(ws, jobA, "p1", { strong: true });
+    edit.deleteForever(ws, "e1");
+    const { entries, points } = edit.getResume(ws, jobA)!.design;
+    expect([entries, points]).toEqual([{}, {}]);
+  });
+});

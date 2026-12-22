@@ -161,18 +161,95 @@ export type DisciplineId = z.infer<typeof DisciplineIdSchema>;
 export const StageSchema = z.enum(["entry", "mid", "senior"]);
 export type Stage = z.infer<typeof StageSchema>;
 
-/** Phase 3 extends this with section, entry and point style layers. */
+/** Contact details that can be printed, in their default order. */
+export const CONTACT_KEYS = [
+  "location",
+  "phone",
+  "email",
+  "website",
+  "linkedin",
+  "github",
+] as const;
+export type ContactKey = (typeof CONTACT_KEYS)[number];
+
+/**
+ * Style layers, later ones win:
+ *
+ *   template → whole resume → section → entry → point
+ *
+ * Every property is optional and absent means inherited, so "Reset to
+ * inherited" is simply removing it. `lib/render/styles.ts` resolves them.
+ */
+export const BULLET_STYLES = ["disc", "dash", "square", "number", "none"] as const;
+export const BulletStyleSchema = z.enum(BULLET_STYLES);
+export type BulletStyle = z.infer<typeof BulletStyleSchema>;
+
+export const HeaderStyleSchema = z.object({
+  align: z.enum(["left", "center", "right"]).optional(),
+  /** Printed details in order. One left out is not printed. */
+  contact: z.array(z.enum(CONTACT_KEYS)).optional(),
+  separator: z.enum(["bar", "dot", "comma", "space"]).optional(),
+  icons: z.boolean().optional(),
+  headline: z.boolean().optional(),
+  photo: z.boolean().optional(),
+});
+export type HeaderStyle = z.infer<typeof HeaderStyleSchema>;
+
+export const EntryStyleSchema = z.object({
+  bullet: BulletStyleSchema.optional(),
+  /** Relative to the resume's base size. */
+  textSize: z.number().min(0.8).max(1.3).optional(),
+  /** Multiplies the gaps between lines and entries. */
+  spacing: z.number().min(0.4).max(2).optional(),
+  align: z.enum(["left", "justify"]).optional(),
+  order: z.enum(["organisation", "role"]).optional(),
+  dates: z.enum(["right", "inline", "below"]).optional(),
+  location: z.boolean().optional(),
+  fields: z.enum(["inline", "lines"]).optional(),
+  startOnNewPage: z.boolean().optional(),
+  keepTogether: z.boolean().optional(),
+});
+export type EntryStyle = z.infer<typeof EntryStyleSchema>;
+
+export const SectionStyleSchema = EntryStyleSchema.extend({
+  heading: z.boolean().optional(),
+  headingSize: z.number().min(0.8).max(1.8).optional(),
+  headingCase: z.enum(["as-typed", "upper"]).optional(),
+  headingRule: z.enum(["none", "thin", "accent"]).optional(),
+  skillsLayout: z.enum(["lines", "inline", "columns-2", "columns-3"]).optional(),
+});
+export type SectionStyle = z.infer<typeof SectionStyleSchema>;
+
+export const PointStyleSchema = z.object({
+  bullet: BulletStyleSchema.optional(),
+  strong: z.boolean().optional(),
+  keepWithNext: z.boolean().optional(),
+  /** Indent for this resume only. */
+  level: z.union([z.literal(0), z.literal(1)]).optional(),
+});
+export type PointStyle = z.infer<typeof PointStyleSchema>;
+
 export const DesignSchema = z.object({
   templateId: TemplateIdSchema.default("classic"),
   fontFamily: z.string().default("Inter"),
+  /** Name and section headings. The body font when absent. */
+  headingFont: z.string().optional(),
   fontSize: z.number().min(8).max(16).default(10.5),
   lineHeight: z.number().min(1).max(2).default(1.4),
   primaryColor: z.string().default("#111827"),
   accentColor: z.string().default("#2563eb"),
   pageSize: z.enum(["A4", "Letter"]).default("A4"),
-  margins: z.number().min(0).max(48).default(18),
+  /** Points, on every side unless `marginY` sets top and bottom apart. */
+  margins: z.number().min(0).max(72).default(18),
+  marginY: z.number().min(0).max(72).optional(),
   spacing: z.enum(["compact", "normal", "spacious"]).default("normal"),
   dateFormat: z.enum(DATE_FORMATS).default("as-typed"),
+  header: HeaderStyleSchema.default({}),
+  /** Every section, unless one says otherwise. */
+  allSections: SectionStyleSchema.default({}),
+  sections: z.record(z.string(), SectionStyleSchema).default({}),
+  entries: z.record(z.string(), EntryStyleSchema).default({}),
+  points: z.record(z.string(), PointStyleSchema).default({}),
 });
 export type Design = z.infer<typeof DesignSchema>;
 

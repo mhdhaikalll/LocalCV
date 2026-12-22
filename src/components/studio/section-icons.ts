@@ -1,0 +1,37 @@
+import {
+  IconAddressBook,
+  IconAlignLeft,
+  IconAward,
+  IconBolt,
+  IconBriefcase,
+  IconBuildingSkyscraper,
+  IconCertificate,
+  IconFolders,
+  IconHeart,
+  IconLanguage,
+  IconListDetails,
+  IconSchool,
+  IconServer,
+  IconStar,
+  IconUsersGroup,
+  type Icon,
+} from "@tabler/icons-react";
+import type { SectionRole } from "@/lib/model";
+
+export const ROLE_ICONS: Record<SectionRole, Icon> = {
+  summary: IconAlignLeft,
+  achievements: IconStar,
+  experience: IconBriefcase,
+  engagements: IconBuildingSkyscraper,
+  education: IconSchool,
+  projects: IconFolders,
+  skills: IconBolt,
+  systems: IconServer,
+  certifications: IconCertificate,
+  activities: IconUsersGroup,
+  awards: IconAward,
+  languages: IconLanguage,
+  interests: IconHeart,
+  references: IconAddressBook,
+  custom: IconListDetails,
+};

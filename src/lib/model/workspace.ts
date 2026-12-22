@@ -69,6 +69,11 @@ export function childrenOf(item: SectionItem): { id: string }[] {
   return [];
 }
 
+/** Per-section, per-entry and per-point styles, all keyed by profile id. */
+export function styleRecords(resume: Resume): Record<string, object>[] {
+  return [resume.design.sections, resume.design.entries, resume.design.points];
+}
+
 /** Every id in the profile, in document order. */
 export function profileIds(profile: Profile): string[] {
   return profile.sections.flatMap((section) => [
@@ -130,6 +135,9 @@ export function repairWorkspace(ws: Workspace): Workspace {
     }
     for (const key of Object.keys(resume.overrides)) {
       if (!seen.has(textKeyOwner(key))) delete resume.overrides[key];
+    }
+    for (const styles of styleRecords(resume)) {
+      for (const id of Object.keys(styles)) if (!seen.has(id)) delete styles[id];
     }
   });
 

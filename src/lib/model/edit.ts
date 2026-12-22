@@ -1,19 +1,30 @@
 import { current, isDraft } from "immer";
 import { uuid } from "@/lib/uuid";
 import type { DateValue } from "./dates";
-import { normalizeRichText, sameRichText, type RichText } from "./rich-text";
+import { isBlank, normalizeRichText, sameRichText, type RichText } from "./rich-text";
 import { applyOrder, textKey, textKeyOwner, type TextPart } from "./resolve";
 import type {
   Contact,
+  Design,
   Entry,
+  EntryStyle,
+  HeaderStyle,
   Point,
+  PointStyle,
   Resume,
   Section,
   SectionItem,
+  SectionStyle,
   Target,
   Workspace,
 } from "./schema";
-import { childrenOf, createSection, profileIds, type SectionDefault } from "./workspace";
+import {
+  childrenOf,
+  createSection,
+  profileIds,
+  styleRecords,
+  type SectionDefault,
+} from "./workspace";
 
 /**
  * Every way to change a workspace. These functions hold the editing rules:
@@ -167,6 +178,12 @@ function hideElsewhere(ws: Workspace, resume: Resume, id: string): void {
   }
 }
 
+/** Something new was added to an existing item from one resume, e.g. a skill. */
+export function hideInOtherResumes(ws: Workspace, resumeId: string, ids: string[]): void {
+  const resume = getResume(ws, resumeId);
+  if (resume) for (const id of ids) hideElsewhere(ws, resume, id);
+}
+
 function insertAfter<T extends { id: string }>(list: T[], item: T, afterId?: string): void {
   const index = afterId ? list.findIndex((other) => other.id === afterId) : -1;
   list.splice(index === -1 ? list.length : index + 1, 0, item);
@@ -219,6 +236,132 @@ export function addSection(
     });
   }
   return section.id;
+}
+
+// ---- Points ----
+
+/** The points of an entry in this resume's order, hidden ones included. */
+export function orderedPoints(resume: Resume, entry: Entry): Point[] {
+  return applyOrder(entry.points, resume.selection.order[entry.id]);
+}
+
+/**
+ * Add points after another one, or first when `afterId` is null, in the order
+ * this resume shows them.
+ */
+export function insertPoints(
+  ws: Workspace,
+  resumeId: string,
+  entryId: string,
+  points: Point[],
+  afterId: string | null,
+): void {
+  const resume = getResume(ws, resumeId);
+  const entry = findEntry(ws, entryId);
+  if (!resume || !entry || !points.length) return;
+  const shown = orderedPoints(resume, entry).map((point) => point.id);
+  let after = afterId ?? undefined;
+  for (const point of points) {
+    addPoint(ws, resumeId, entryId, point, after);
+    after = point.id;
+  }
+  const at = afterId === null ? 0 : shown.indexOf(afterId) + 1 || shown.length;
+  shown.splice(at, 0, ...points.map((point) => point.id));
+  reorderChildren(ws, resumeId, entryId, shown);
+}
+
+/**
+ * Put a point at `index` of an entry, which may be another entry. What was done
+ * in which job is a fact, so changing the entry changes it in every resume.
+ */
+export function movePoint(
+  ws: Workspace,
+  resumeId: string,
+  pointId: string,
+  toEntryId: string,
+  index: number,
+): void {
+  const resume = getResume(ws, resumeId);
+  const target = findEntry(ws, toEntryId);
+  const source = ws.profile.sections
+    .flatMap((section) => (section.kind === "entries" ? section.items : []))
+    .find((entry) => entry.points.some((point) => point.id === pointId));
+  if (!resume || !target || !source) return;
+
+  const order = orderedPoints(resume, target)
+    .map((point) => point.id)
+    .filter((id) => id !== pointId);
+  order.splice(index, 0, pointId);
+  if (source.id !== target.id) {
+    const [point] = source.points.splice(
+      source.points.findIndex((candidate) => candidate.id === pointId),
+      1,
+    );
+    target.points.push(isDraft(point) ? clone(point) : point);
+    for (const other of ws.resumes) {
+      const saved = other.selection.order[source.id];
+      if (saved) other.selection.order[source.id] = saved.filter((id) => id !== pointId);
+    }
+  }
+  reorderChildren(ws, resumeId, toEntryId, order);
+}
+
+/** A copy right below, worded as it is here. */
+export function duplicatePoint(
+  ws: Workspace,
+  resumeId: string,
+  entryId: string,
+  pointId: string,
+): string | undefined {
+  const resume = getResume(ws, resumeId);
+  const point = findEntry(ws, entryId)?.points.find((candidate) => candidate.id === pointId);
+  if (!resume || !point) return undefined;
+  const copy: Point = {
+    ...clone(point),
+    id: uuid(),
+    text: clone(resume.overrides[textKey(pointId)] ?? point.text),
+    level: resume.design.points[pointId]?.level ?? point.level,
+  };
+  insertPoints(ws, resumeId, entryId, [copy], pointId);
+  return copy.id;
+}
+
+/** Indenting is arrangement, so a tailored resume keeps its own. */
+export function setPointLevel(
+  ws: Workspace,
+  resumeId: string,
+  pointId: string,
+  level: 0 | 1,
+): void {
+  const resume = getResume(ws, resumeId);
+  const point = ws.profile.sections
+    .flatMap((section) => (section.kind === "entries" ? section.items : []))
+    .flatMap((entry) => entry.points)
+    .find((candidate) => candidate.id === pointId);
+  if (!resume || !point) return;
+  if (resume.kind === "base") point.level = level;
+  const own = resume.kind === "tailored" && level !== point.level;
+  updatePointStyle(ws, resumeId, pointId, { level: own ? level : undefined });
+}
+
+/**
+ * Backspace on an empty line. It is only deleted when no resume has any wording
+ * for it; otherwise it is hidden here, and the wording elsewhere is safe.
+ */
+export function removeEmptyLine(ws: Workspace, resumeId: string, id: string): void {
+  const slot = textSlot(ws, id);
+  const resume = getResume(ws, resumeId);
+  if (!slot || !resume) return;
+  const key = textKey(id);
+  const usedElsewhere = ws.resumes.some(
+    (other) => other.id !== resumeId && !isBlank(other.overrides[key] ?? []),
+  );
+  if (isBlank(slot.get()) && !usedElsewhere) {
+    deleteForever(ws, id);
+    return;
+  }
+  setHidden(ws, resumeId, id, true);
+  delete resume.overrides[key];
 }
 
 // ---- Selection and order ----
@@ -341,6 +484,9 @@ export function deleteForever(ws: Workspace, id: string): void {
     for (const key of Object.keys(resume.overrides)) {
       if (gone.has(textKeyOwner(key))) delete resume.overrides[key];
     }
+    for (const styles of styleRecords(resume)) {
+      for (const styled of Object.keys(styles)) if (gone.has(styled)) delete styles[styled];
+    }
   }
 }
 
@@ -392,10 +538,71 @@ export function updateResume(
 export function updateDesign(
   ws: Workspace,
   resumeId: string,
-  patch: Partial<Resume["design"]>,
+  patch: Partial<Design>,
 ): void {
   const resume = getResume(ws, resumeId);
-  if (resume) Object.assign(resume.design, patch);
+  if (resume) resume.design = patchStyle(resume.design, patch);
+}
+
+/** Set properties of one style layer; `undefined` returns one to inherited. */
+function patchStyle<T extends object>(style: T, patch: Partial<T>): T {
+  const next = { ...style, ...patch };
+  for (const key of Object.keys(next) as (keyof T)[]) {
+    if (next[key] === undefined) delete next[key];
+  }
+  return next;
+}
+
+function patchRecord<T extends object>(
+  styles: Record<string, T>,
+  id: string,
+  patch: Partial<T>,
+): void {
+  const next = patchStyle(styles[id] ?? ({} as T), patch);
+  if (Object.keys(next).length) styles[id] = next;
+  else delete styles[id];
+}
+
+export function updateHeaderStyle(
+  ws: Workspace,
+  resumeId: string,
+  patch: Partial<HeaderStyle>,
+): void {
+  const design = getResume(ws, resumeId)?.design;
+  if (design) design.header = patchStyle(design.header, patch);
+}
+
+/** `null` styles every section at once. */
+export function updateSectionStyle(
+  ws: Workspace,
+  resumeId: string,
+  sectionId: string | null,
+  patch: Partial<SectionStyle>,
+): void {
+  const design = getResume(ws, resumeId)?.design;
+  if (!design) return;
+  if (sectionId === null) design.allSections = patchStyle(design.allSections, patch);
+  else if (findSection(ws, sectionId)) patchRecord(design.sections, sectionId, patch);
+}
+
+export function updateEntryStyle(
+  ws: Workspace,
+  resumeId: string,
+  entryId: string,
+  patch: Partial<EntryStyle>,
+): void {
+  const design = getResume(ws, resumeId)?.design;
+  if (design && findEntry(ws, entryId)) patchRecord(design.entries, entryId, patch);
+}
+
+export function updatePointStyle(
+  ws: Workspace,
+  resumeId: string,
+  pointId: string,
+  patch: Partial<PointStyle>,
+): void {
+  const design = getResume(ws, resumeId)?.design;
+  if (design) patchRecord(design.points, pointId, patch);
 }
 
 /** The base resume cannot be deleted. */

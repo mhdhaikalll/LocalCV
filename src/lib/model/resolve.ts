@@ -107,7 +107,11 @@ export function resolveResume(profile: Profile, resume: Resume): ResolvedResume 
               title: wording(textKey(entry.id, "title"), entry.title),
               summary: wording(textKey(entry.id, "summary"), entry.summary),
               points: pick(entry.id, entry.points)
-                .map((point) => ({ ...point, text: wording(textKey(point.id), point.text) }))
+                .map((point) => ({
+                  ...point,
+                  text: wording(textKey(point.id), point.text),
+                  level: resume.design.points[point.id]?.level ?? point.level,
+                }))
                 .filter((point) => !isBlank(point.text)),
             }))
             .filter(entryHasContent),
