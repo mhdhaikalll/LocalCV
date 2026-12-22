@@ -12,6 +12,15 @@ import type { ResumeDocument, ResumeSettings, SectionId } from "@/lib/schema";
 import { getSectionLabel } from "@/lib/schema";
 import { contactLine } from "@/lib/cover-letter/contact";
 
+/** Sections the two-column templates place in the narrow side rail. */
+const SIDE_RAIL_SECTIONS: ReadonlySet<SectionId> = new Set([
+  "skills",
+  "certifications",
+  "languages",
+  "interests",
+  "education",
+]);
+
 interface TemplateRendererProps {
   document: ResumeDocument;
   settings: ResumeSettings;
@@ -274,11 +283,24 @@ export function TemplateRenderer({
     order.includes("certifications") && isSectionVisible(doc, "certifications") ? (
       <div style={{ display: "flex", flexDirection: "column", gap: "2pt" }}>
         {doc.certifications.map((c) => (
-          <p key={c.id} style={{ margin: 0 }} className="resume-entry" data-page-block="entry">
-            <strong>{c.name}</strong>
-            {c.issuer ? ` — ${c.issuer}` : ""}
-            {c.date ? ` (${c.date})` : ""}
-          </p>
+          <div key={c.id} className="resume-entry" data-page-block="entry">
+            <p style={{ margin: 0 }}>
+              <strong>{c.name}</strong>
+              {c.issuer ? ` — ${c.issuer}` : ""}
+              {c.date ? ` (${c.date})` : ""}
+            </p>
+            {c.link ? (
+              // Verification URLs are long and unbroken; the side rail is narrow.
+              <p style={{ margin: 0, overflowWrap: "anywhere" }}>
+                <a
+                  href={c.link}
+                  style={{ color: settings.accentColor, textDecoration: "none" }}
+                >
+                  {c.link}
+                </a>
+              </p>
+            ) : null}
+          </div>
         ))}
       </div>
     ) : null;
@@ -409,6 +431,18 @@ export function TemplateRenderer({
     interests: renderInterests,
   };
 
+  /** One section inside a column. `sections` is already ordered and visible. */
+  const renderColumnSection = (section: SectionId) => (
+    <div key={section} style={{ marginBottom: s.blockGap }}>
+      {section !== "summary" ? (
+        <SectionTag data-page-block="section-title" style={s.sectionTitleStyle}>
+          {getSectionLabel(doc, section)}
+        </SectionTag>
+      ) : null}
+      {sectionRenderers[section]()}
+    </div>
+  );
+
   const body = (
     <>
       {sections.map((section) => {
@@ -524,18 +558,7 @@ export function TemplateRenderer({
           }}
         >
           <div style={{ paddingRight: "18pt", textAlign: "left" }}>
-            {(["skills", "certifications", "languages", "interests", "education"] as SectionId[]).map((section) => {
-              const render = sectionRenderers[section];
-              if (!render || !order.includes(section) || !isSectionVisible(doc, section)) {
-                return null;
-              }
-              return (
-                <div key={section} style={{ marginBottom: s.blockGap }}>
-                  <SectionTag data-page-block="section-title" style={s.sectionTitleStyle}>{getSectionLabel(doc, section)}</SectionTag>
-                  {render()}
-                </div>
-              );
-            })}
+            {sections.filter((id) => SIDE_RAIL_SECTIONS.has(id)).map(renderColumnSection)}
           </div>
           <div
             style={{
@@ -544,22 +567,7 @@ export function TemplateRenderer({
               textAlign: "justify",
             }}
           >
-            {(["summary", "experience", "projects", "extracurriculars", "additional", "references"] as SectionId[]).map((section) => {
-              const render = sectionRenderers[section];
-              if (!render || !order.includes(section) || !isSectionVisible(doc, section)) {
-                return null;
-              }
-              return (
-                <div key={section} style={{ marginBottom: s.blockGap }}>
-                  {section !== "summary" ? (
-                    <SectionTag data-page-block="section-title" style={s.sectionTitleStyle}>
-                      {getSectionLabel(doc, section)}
-                    </SectionTag>
-                  ) : null}
-                  {render()}
-                </div>
-              );
-            })}
+            {sections.filter((id) => !SIDE_RAIL_SECTIONS.has(id)).map(renderColumnSection)}
           </div>
         </div>
       ) : (

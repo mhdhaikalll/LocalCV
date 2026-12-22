@@ -199,8 +199,10 @@ async function checkRateLimitKv(
 ): Promise<{ ok: boolean; retryAfter: number } | null> {
   const now = Date.now();
   const key = `rm:rl:${ip}`;
+  // Batches are only accepted at `/pipeline`; the root URL takes one command.
+  const endpoint = `${kv.url.replace(/\/+$/, "")}/pipeline`;
   try {
-    const res = await fetch(kv.url, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

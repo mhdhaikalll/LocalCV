@@ -14,8 +14,12 @@ import {
   type ResumeSettings,
   type SectionId,
 } from "@/lib/schema";
+import { editTarget } from "./edit-target";
 
 const HISTORY_LIMIT = 100;
+
+/** Edits to the same field closer together than this become one undo step. */
+export const EDIT_MERGE_MS = 800;
 
 interface ResumeState {
   document: ResumeDocument;
@@ -29,6 +33,11 @@ interface ResumeState {
   coverLetter: CoverLetter;
   past: ResumeDocument[];
   future: ResumeDocument[];
+  /**
+   * The field last typed in and when, for merging keystrokes into one undo
+   * step. Any other history change resets it. Not persisted.
+   */
+  lastEdit: { target: string; at: number } | null;
   importedAt: number | null;
   hydrated: boolean;
   // document actions
@@ -64,16 +73,26 @@ export const useResumeStore = create<ResumeState>()(
       coverLetter: createEmptyCoverLetter(),
       past: [],
       future: [],
+      lastEdit: null,
       importedAt: null,
       hydrated: false,
 
       updateDocument: (updater) => {
-        const { document, past } = get();
+        const { document, past, lastEdit } = get();
         const next = updater(structuredClone(document));
+        const target = editTarget(document, next);
+        if (target === undefined) return;
+
+        const now = Date.now();
+        const merge =
+          target !== null &&
+          lastEdit?.target === target &&
+          now - lastEdit.at < EDIT_MERGE_MS;
         set({
           document: next,
-          past: pushHistory(past, document),
+          past: merge ? past : pushHistory(past, document),
           future: [],
+          lastEdit: target === null ? null : { target, at: now },
         });
       },
 
@@ -83,6 +102,7 @@ export const useResumeStore = create<ResumeState>()(
           document: sanitizeDocument(doc),
           past: pushHistory(past, document),
           future: [],
+          lastEdit: null,
           importedAt: opts?.markImport ? Date.now() : get().importedAt,
         });
       },
@@ -95,6 +115,7 @@ export const useResumeStore = create<ResumeState>()(
           document: prev,
           past: past.slice(0, -1),
           future: [document, ...future].slice(0, HISTORY_LIMIT),
+          lastEdit: null,
         });
       },
 
@@ -106,6 +127,7 @@ export const useResumeStore = create<ResumeState>()(
           document: next,
           past: pushHistory(past, document),
           future: future.slice(1),
+          lastEdit: null,
         });
       },
 
@@ -129,6 +151,7 @@ export const useResumeStore = create<ResumeState>()(
           },
           past: pushHistory(s.past, s.document),
           future: [],
+          lastEdit: null,
         })),
 
       reorderSections: (order) =>
@@ -136,6 +159,7 @@ export const useResumeStore = create<ResumeState>()(
           document: { ...s.document, sectionOrder: order },
           past: pushHistory(s.past, s.document),
           future: [],
+          lastEdit: null,
         })),
 
       setHydrated: (v) => set({ hydrated: v }),

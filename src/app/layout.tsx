@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
@@ -17,6 +17,18 @@ const sans = Plus_Jakarta_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
   display: "swap",
+});
+
+/**
+ * The default resume font. The resume refers to it by family name
+ * (`FONT_STACKS`), not through this variable, because the print window does not
+ * inherit classes set on <html>. Not preloaded: pages without a resume on them
+ * never download it.
+ */
+const resumeFont = Inter({
+  variable: "--font-resume",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -82,7 +94,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const messages = await getMessages();
 
   return (
-    <html lang="en" className={`${sans.variable} h-full antialiased`} {...mantineHtmlProps}>
+    <html lang="en" className={`${sans.variable} ${resumeFont.variable} h-full antialiased`} {...mantineHtmlProps}>
       <head>
         {/* Runs before first paint, so a reload in dark mode never flashes the
             light palette. Defaults to light on purpose: for a document builder,
