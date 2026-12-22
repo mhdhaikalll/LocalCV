@@ -1,0 +1,107 @@
+import type { VocabularySource } from "@/lib/matching/vocabulary";
+
+/** Terms that mean the same in every field. */
+export const sharedVocabulary: VocabularySource = {
+  groups: [
+    {
+      title: "Tools",
+      terms: {
+        "Microsoft Excel": [
+          "=Excel", "ms excel", "advanced excel", "excel skills", "pivot table", "vlookup",
+          "xlookup", "excel macro",
+        ],
+        "Microsoft Word": ["+Word", "ms word"],
+        "Microsoft PowerPoint": ["powerpoint", "power point"],
+        "Microsoft Office": ["ms office", "office suite"],
+        "Google Workspace": ["g suite", "gsuite", "google suite", "google docs"],
+        "Google Sheets": [],
+        "Power BI": ["powerbi"],
+        Tableau: [],
+        Looker: ["looker studio", "google data studio"],
+        SQL: [],
+        VBA: ["visual basic for applications"],
+        "Power Automate": [],
+        SharePoint: [],
+        Canva: [],
+        Jira: [],
+        Confluence: ["=Confluence"],
+        Slack: ["=Slack"],
+        Zoom: ["=Zoom"],
+        Notion: ["=Notion"],
+        Python: [],
+        Zapier: [],
+        Workato: [],
+        "CRM systems": ["crm", "customer relationship management"],
+        Salesforce: [],
+      },
+    },
+    {
+      title: "Ways of working",
+      terms: {
+        "Project management": ["project manager", "managing projects", "managed projects"],
+        "Team leadership": [
+          "people management", "managing a team", "manage a team", "lead a team", "leading a team",
+          "team management", "supervise * staff", "supervising * staff", "supervise * team",
+          "direct reports", "managed a team", "led a team", "people leadership", "people manager", "team lead", "managing teams",
+        ],
+        "Stakeholder management": [
+          "managing stakeholders", "stakeholder engagement", "managed stakeholders",
+        ],
+        Mentoring: ["mentor", "mentored", "mentorship"],
+        "Business intelligence": ["=BI", "bi tools"],
+        "Change management": ["organizational change"],
+        "Process improvement": [
+          "continuous improvement", "process optimization", "improve processes",
+          "business process improvement", "process re-engineering", "improving processes",
+          "improved processes", "process efficiency",
+        ],
+        Dashboards: ["dashboard", "data visualization"],
+        Automation: [
+          "workflow automation", "process automation", "automate", "automating", "automated",
+        ],
+        "AI tools": [
+          "artificial intelligence", "generative ai", "ai assisted", "ai enabled", "ai powered",
+          "=ChatGPT", "=Copilot", "=AI", "prompt engineering",
+        ],
+        Documentation: ["process documentation", "runbook", "document processes"],
+        "Data analysis": ["data analytics", "analyze data", "analyzing data", "analyzed data"],
+        "Vendor management": [
+          "supplier management", "manage * vendor", "managing * vendor", "managed * vendor",
+          "work with * vendor", "vendor relationship",
+        ],
+        "Business analysis": [],
+        UAT: ["user acceptance testing", "user acceptance test"],
+        KPIs: ["key performance indicator", "performance metrics"],
+        SOPs: ["standard operating procedure"],
+        "Lean Six Sigma": ["six sigma"],
+      },
+    },
+  ],
+  credentials: {
+    PMP: ["project management professional"],
+    MBA: ["master of business administration"],
+  },
+  languages: {
+    English: [],
+    "Bahasa Malaysia": ["bahasa melayu", "=Malay", "=BM"],
+    Mandarin: ["=Chinese"],
+    Cantonese: [],
+    Tamil: [],
+    Japanese: [],
+    Korean: [],
+    Arabic: [],
+    "Bahasa Indonesia": [],
+    Thai: [],
+    Vietnamese: [],
+    French: [],
+    German: [],
+    Spanish: [],
+  },
+  implies: {
+    "Microsoft Excel": ["Microsoft Office"],
+    "Microsoft Word": ["Microsoft Office"],
+    "Microsoft PowerPoint": ["Microsoft Office"],
+    "Google Sheets": ["Google Workspace"],
+    Salesforce: ["CRM systems"],
+  },
+};
