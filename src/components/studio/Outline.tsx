@@ -30,14 +30,16 @@ import {
 } from "./outline-actions";
 import { OrderDialog } from "./OrderDialog";
 import { ROLE_ICONS } from "./section-icons";
+import { useAnalysis } from "./suggest/analysis";
 import { announce, changeAndFocus, registerFocus, setUi, showPane, useStudioUi } from "./studio-ui";
 import { act, currentResume, isTailored, useProfile, useResume, useSection } from "./workspace";
 
 /** Open a section, or its style when designing. */
 function openSection(sectionId: string): void {
-  const { mode } = useStudioUi.getState();
+  const designing = useStudioUi.getState().mode === "design";
   setUi({ target: { sectionId }, outlineOpen: false });
-  if (mode === "design") setUi({ scope: sectionId === "contact" ? "header" : "target" });
+  if (designing) setUi({ scope: sectionId === "contact" ? "header" : "target" });
+  showPane(designing ? "design" : "write");
 }
 
 function count(section: model.Section): string {
@@ -61,6 +63,7 @@ function Row({
   const section = useSection(id);
   const active = useStudioUi((state) => state.target.sectionId === id);
   const tailored = useResume(isTailored);
+  const suggestions = useAnalysis((state) => state.bySection[id] ?? 0);
   if (!section) return null;
   const title = (placement.title ?? section.title).trim() || "Untitled section";
   const RoleIcon = ROLE_ICONS[section.role];
@@ -116,6 +119,13 @@ function Row({
             {visible ? count(section) : "Hidden"}
           </Text>
         </span>
+        {suggestions ? (
+          <span
+            className="rl-dot"
+            role="img"
+            aria-label={`${suggestions} ${suggestions === 1 ? "suggestion" : "suggestions"}`}
+          />
+        ) : null}
       </UnstyledButton>
       <Menu position="bottom-end" withinPortal width={230}>
         <Menu.Target>

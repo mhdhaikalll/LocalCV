@@ -7,6 +7,7 @@ import { DISCIPLINE_PACKS } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type { Entry, SectionRole } from "@/lib/model";
 import { entryLabels, itemFocusKey } from "../items";
+import { Advice } from "../suggest/Advice";
 import { act, useResume } from "../workspace";
 import { DateField, EntryText, Field } from "./fields";
 import { ItemCard } from "./ItemCard";
@@ -85,6 +86,7 @@ export const EntryEditor = memo(function EntryEditor({
       defaultOpen={defaultOpen}
     >
       <Stack gap="sm">
+        <Advice id={entry.id} fallback={itemFocusKey(entry.id)} />
         <EntryText
           entryId={entry.id}
           part="title"

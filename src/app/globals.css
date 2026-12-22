@@ -1226,6 +1226,8 @@ body {
 
 .rl-edit-pane {
   background: var(--color-surface-muted);
+  /* Only ever focused by a script, to keep the reading position. */
+  outline: none;
 }
 
 .rl-preview-pane {
@@ -1652,6 +1654,226 @@ body {
   justify-content: space-between;
 }
 
+/* Suggestions */
+.rl-advice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 4px 6px 6px;
+  color: var(--color-text-muted);
+}
+
+.rl-advice > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-primary);
+}
+
+.rl-advice[data-risk] > svg {
+  color: var(--mantine-color-red-6);
+}
+
+.rl-advice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rl-advice-text strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.rl-advice > button {
+  flex-shrink: 0;
+}
+
+.rl-item-body .rl-advice {
+  padding-inline: 0;
+}
+
+.rl-item-body .rl-line-main .rl-advice {
+  padding-inline: 6px 0;
+}
+
+@media (pointer: coarse) {
+  .rl-advice-close {
+    --ai-size: 44px;
+    margin-block: -8px;
+  }
+}
+
+.rl-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-primary-ring);
+}
+
+.rl-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.rl-suggestions,
+.rl-checks,
+.rl-terms {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.rl-suggestions:empty {
+  display: none;
+}
+
+.rl-suggestions > li,
+.rl-checks > li,
+.rl-terms > li {
+  padding: 10px 14px;
+}
+
+.rl-suggestions > li + li,
+.rl-checks > li + li,
+.rl-terms > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.rl-quote {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+/* Check */
+.rl-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rl-check > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--mantine-color-orange-7);
+}
+
+.rl-check[data-passed] > svg,
+.rl-term[data-status="shown"] .rl-term-icon,
+.rl-term[data-status="alternative"] .rl-term-icon {
+  color: var(--mantine-color-green-7);
+}
+
+[data-mantine-color-scheme="dark"] .rl-check > svg {
+  color: var(--mantine-color-orange-4);
+}
+
+[data-mantine-color-scheme="dark"] .rl-check[data-passed] > svg,
+[data-mantine-color-scheme="dark"] .rl-term[data-status="shown"] .rl-term-icon,
+[data-mantine-color-scheme="dark"] .rl-term[data-status="alternative"] .rl-term-icon {
+  color: var(--mantine-color-green-4);
+}
+
+.rl-check-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tailor */
+.rl-tailor-heading {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rl-terms > .rl-term {
+  padding: 0;
+}
+
+.rl-term-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+}
+
+.rl-term-head:hover {
+  background: var(--color-surface-sunken);
+}
+
+.rl-term-icon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.rl-term[data-status="hidden"] .rl-term-icon {
+  color: var(--color-primary);
+}
+
+.rl-term-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rl-term-head[aria-expanded="true"] .rl-chevron {
+  transform: rotate(90deg);
+}
+
+.rl-term-details {
+  padding: 2px 14px 12px 40px;
+}
+
+.rl-evidence {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+.rl-restore {
+  margin-right: 10px;
+}
+
+.rl-unread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+/* Resume menu */
+.rl-resume-button {
+  min-width: 0;
+  height: 44px;
+  padding-inline: 8px;
+}
+
+.rl-resume-button .mantine-Button-label {
+  min-width: 0;
+}
+
+.rl-resume-list {
+  max-height: 70dvh;
+  overflow-y: auto;
+}
+
 /* Narrow: one pane at a time. */
 @media (max-width: 61.99em) {
   .rl-pane-tabs {
@@ -1664,6 +1886,20 @@ body {
   }
   .rl-pane-tabs > :last-child {
     flex: 1;
+    min-width: 0;
+  }
+  /* The dot is enough when all is well; the words are for when it is not. */
+  .rl-save-text:not([data-failed]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Five views have to fit beside the outline button at 375px. */
+  .rl-pane-switch .mantine-SegmentedControl-label {
+    padding: 8px 2px;
+    font-size: 0.8125rem;
   }
   .rl-studio-header {
     padding: 0 8px 0 12px;

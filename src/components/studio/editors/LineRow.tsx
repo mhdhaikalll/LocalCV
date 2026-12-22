@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { ActionIcon, Button, Menu, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Menu, Tooltip } from "@mantine/core";
 import {
   IconArrowBackUp,
   IconArrowDown,
@@ -20,6 +20,7 @@ import {
 } from "@tabler/icons-react";
 import * as model from "@/lib/model";
 import type { RichText } from "@/lib/model";
+import { Advice } from "../suggest/Advice";
 import { startDragSort } from "../drag-sort";
 import {
   addLineFocusKey,
@@ -37,12 +38,9 @@ import {
   setLineText,
   splitLine,
 } from "../lines";
-import { announce, focusOn, registerFocus, setUi, showPane, useStudioUi } from "../studio-ui";
+import { announce, focusOn, registerFocus, setUi, showPane } from "../studio-ui";
 import { RichLine } from "../text/RichLine";
 import { act, isTailored, useResume } from "../workspace";
-
-/** Points past this many printed lines get a quiet hint. */
-const LONG_LINES = 2;
 
 export interface LineRowProps {
   id: string;
@@ -70,16 +68,6 @@ export function WordingMark({ reworded }: { reworded: boolean }) {
     <Tooltip label="Worded differently in this resume" withArrow>
       <span className="rl-reworded" role="img" aria-label="Worded differently in this resume" />
     </Tooltip>
-  );
-}
-
-function LengthHint({ id }: { id: string }) {
-  const lines = useStudioUi((state) => state.lines[id] ?? 0);
-  if (lines <= LONG_LINES) return null;
-  return (
-    <Text size="xs" c="dimmed" pl={4} pb={4} id={`${id}-length`}>
-      Prints on {lines} lines. Shorter points get read more often.
-    </Text>
   );
 }
 
@@ -156,7 +144,7 @@ export const LineRow = memo(function LineRow({
           }}
           onEscape={() => focusOn(`menu:${id}`)}
         />
-        <LengthHint id={id} />
+        <Advice id={id} fallback={`menu:${id}`} />
       </div>
       <WordingMark reworded={reworded} />
       {hidden ? (

@@ -262,7 +262,15 @@ export const SectionPlacementSchema = z.object({
 });
 export type SectionPlacement = z.infer<typeof SectionPlacementSchema>;
 
-export const TargetSchema = z.object({ company: str, jobTitle: str, description: str });
+export const TargetSchema = z.object({
+  company: str,
+  jobTitle: str,
+  description: str,
+  /** Corrections to what was read from the post: terms that do not matter… */
+  ignored: z.array(z.string()).optional(),
+  /** …and ones the user added, by name. */
+  added: z.array(z.string()).optional(),
+});
 export type Target = z.infer<typeof TargetSchema>;
 
 export const ResumeSchema = z.object({

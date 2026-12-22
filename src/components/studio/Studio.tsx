@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ComponentType } from "react";
 import {
   Alert,
   Button,
@@ -17,13 +17,17 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import Link from "next/link";
 import * as model from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { CheckPanel } from "./check/CheckPanel";
 import { DesignPanel } from "./design/DesignPanel";
 import { ContactEditor } from "./editors/ContactEditor";
 import { SectionEditor } from "./editors/SectionEditor";
 import { Outline } from "./Outline";
 import { Preview } from "./Preview";
+import { JobDialog } from "./resumes/JobDialog";
 import { PaneTabs, StudioHeader } from "./StudioHeader";
-import { announce, setUi, useStudioUi } from "./studio-ui";
+import { announce, registerFocus, setUi, useStudioUi, type Mode } from "./studio-ui";
+import { startAnalysis } from "./suggest/analysis";
+import { TailorPanel } from "./tailor/TailorPanel";
 import { act, useSection } from "./workspace";
 
 function SaveProblem() {
@@ -181,12 +185,21 @@ function useUndoKeys() {
   }, []);
 }
 
+const PANES: Record<Mode, { label: string; Pane: ComponentType }> = {
+  write: { label: "Edit", Pane: WritePane },
+  tailor: { label: "Tailor", Pane: TailorPanel },
+  design: { label: "Design", Pane: DesignPanel },
+  check: { label: "Check", Pane: CheckPanel },
+};
+
 function Workspace() {
   const mode = useStudioUi((state) => state.mode);
   const pane = useStudioUi((state) => state.pane);
   const outlineOpen = useStudioUi((state) => state.outlineOpen);
+  const { Pane: ModePane } = PANES[mode];
   const announcement = useStudioUi((state) => state.announcement);
   useUndoKeys();
+  useEffect(startAnalysis, []);
 
   return (
     <div className="rl-studio" data-pane={pane}>
@@ -199,10 +212,16 @@ function Workspace() {
           <Outline />
         </div>
         <section
+          // Each mode starts at its own top.
+          key={mode}
+          ref={(element) =>
+            element ? registerFocus("pane", () => element.focus()) : undefined
+          }
+          tabIndex={-1}
           className="rl-edit-pane"
-          aria-label={mode === "design" ? "Design" : "Edit"}
+          aria-label={PANES[mode].label}
         >
-          {mode === "design" ? <DesignPanel /> : <WritePane />}
+          <ModePane />
         </section>
         <section className="rl-preview-pane" aria-label="Preview">
           <Preview />
@@ -219,6 +238,7 @@ function Workspace() {
         {outlineOpen ? <Outline /> : null}
       </Drawer>
       <DeleteDialog />
+      <JobDialog />
       <p id="rl-move-help" hidden>
         Drag, or press Alt with the up or down arrow, to move it.
       </p>

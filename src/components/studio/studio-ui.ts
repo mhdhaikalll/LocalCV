@@ -15,12 +15,13 @@ export interface Target {
 /** Design controls can also apply to everything. */
 export type DesignScope = "resume" | "header" | "all" | "target";
 
-export type Pane = "write" | "design" | "preview";
+export type Mode = "write" | "tailor" | "design" | "check";
+export type Pane = Mode | "preview";
 
 interface StudioUi {
   /** On a phone the preview is a third tab; beside it on wider screens. */
   pane: Pane;
-  mode: "write" | "design";
+  mode: Mode;
   target: Target;
   scope: DesignScope;
   outlineOpen: boolean;
@@ -32,6 +33,8 @@ interface StudioUi {
   /** Read out to screen readers. */
   announcement: string;
   deleting: { id: string; label: string } | null;
+  /** Entering a job post, for a new resume or the open one. */
+  jobDialog: "new" | "edit" | null;
 }
 
 export const useStudioUi = create<StudioUi>(() => ({
@@ -45,6 +48,7 @@ export const useStudioUi = create<StudioUi>(() => ({
   lines: {},
   announcement: "",
   deleting: null,
+  jobDialog: null,
 }));
 
 export const setUi = useStudioUi.setState;

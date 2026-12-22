@@ -3,13 +3,11 @@
 import Link from "next/link";
 import {
   ActionIcon,
-  Badge,
   Box,
   Button,
   Group,
   Menu,
   SegmentedControl,
-  Text,
   Tooltip,
 } from "@mantine/core";
 import {
@@ -25,11 +23,12 @@ import {
 import { LogoMark } from "@/components/brand/Logo";
 import { ColorSchemeMenuItem, ColorSchemeToggle } from "@/components/editor/ColorSchemeToggle";
 import { printResume } from "@/lib/export/print-resume";
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
 import { serializeBackup } from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { ResumeMenu } from "./resumes/ResumeMenu";
+import { useAnalysis } from "./suggest/analysis";
 import { setUi, showPane, useStudioUi, type Pane } from "./studio-ui";
-import { currentWorkspace, useProfile, useResume } from "./workspace";
+import { currentWorkspace, useProfile } from "./workspace";
 
 function downloadBackup() {
   const file = new Blob([serializeBackup(currentWorkspace())], { type: "application/json" });
@@ -76,57 +75,17 @@ function SaveState() {
   );
 }
 
-/** The open resume, and the others when there are any. */
-function ResumeName() {
-  const resume = useResume((current) => current);
-  const resumes = useWorkspaceStore((state) => state.workspace!.resumes);
-  const others = resumes.filter((other) => !other.archived);
-  const name = (
-    <span className="rl-item-names">
-      <Text component="span" size="sm" fw={600} truncate>
-        {resume.name}
-      </Text>
-      <Text component="span" size="xs" c="dimmed" truncate visibleFrom="xs">
-        {resume.kind === "tailored" ? "Tailored" : DISCIPLINE_PACKS[resume.discipline].label}
-      </Text>
-    </span>
-  );
-  if (others.length < 2) return name;
-  return (
-    <Menu position="bottom-start" withinPortal width={260}>
-      <Menu.Target>
-        <Button
-          variant="subtle"
-          color="gray"
-          px="xs"
-          rightSection={<IconChevronDown size={14} />}
-          aria-label={`Resume: ${resume.name}. Switch resume`}
-          styles={{ label: { minWidth: 0 } }}
-        >
-          {name}
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        {others.map((other) => (
-          <Menu.Item
-            key={other.id}
-            aria-current={other.id === resume.id ? "true" : undefined}
-            rightSection={
-              other.kind === "base" ? (
-                <Badge size="xs" variant="light" color="gray">
-                  Main
-                </Badge>
-              ) : null
-            }
-            onClick={() => useWorkspaceStore.getState().setActiveResume(other.id)}
-          >
-            {other.name}
-          </Menu.Item>
-        ))}
-      </Menu.Dropdown>
-    </Menu>
-  );
+/** The score in the tab says there is something to look at, and updates as it is fixed. */
+function CheckLabel() {
+  const score = useAnalysis((state) => state.check?.score);
+  return <>Check{score === undefined ? "" : ` ${score}`}</>;
 }
+
+const MODES = [
+  { value: "write", label: "Write" },
+  { value: "tailor", label: "Tailor" },
+  { value: "design", label: "Design" },
+];
 
 export function StudioHeader() {
   const undo = useWorkspaceStore((state) => state.undo);
@@ -142,7 +101,7 @@ export function StudioHeader() {
         <Link href="/" className="rl-brand" aria-label="ResumeLah home">
           <LogoMark />
         </Link>
-        <ResumeName />
+        <ResumeMenu />
         <SaveState />
       </Group>
       <Box visibleFrom="md">
@@ -150,10 +109,7 @@ export function StudioHeader() {
           aria-label="Mode"
           value={mode}
           onChange={(value) => showPane(value as Pane)}
-          data={[
-            { value: "write", label: "Write" },
-            { value: "design", label: "Design" },
-          ]}
+          data={[...MODES, { value: "check", label: <CheckLabel /> }]}
         />
       </Box>
       <Group gap={2} wrap="nowrap">
@@ -239,12 +195,13 @@ export function PaneTabs() {
       </ActionIcon>
       <SegmentedControl
         fullWidth
+        className="rl-pane-switch"
         aria-label="View"
         value={pane}
         onChange={(value) => showPane(value as Pane)}
         data={[
-          { value: "write", label: "Edit" },
-          { value: "design", label: "Design" },
+          ...MODES,
+          { value: "check", label: "Check" },
           { value: "preview", label: "Preview" },
         ]}
       />

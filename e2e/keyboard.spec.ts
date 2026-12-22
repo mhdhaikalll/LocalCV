@@ -158,6 +158,9 @@ test("design: keyboard changes a section, and reset returns it", async ({ page }
   await bullets.focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("option", { name: "Dash" })).toBeVisible();
+  // Mantine sets its starting option from a timer after the list opens. A key
+  // within that time highlights one option and picks another.
+  await page.waitForTimeout(150);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   const item = page.locator(".rl-preview-pane [data-section] ul li").first();
