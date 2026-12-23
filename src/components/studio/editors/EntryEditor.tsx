@@ -7,6 +7,7 @@ import { DISCIPLINE_PACKS } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type { Entry, SectionRole } from "@/lib/model";
 import { entryLabels, itemFocusKey } from "../items";
+import { EntryQuestions } from "../ai/AiHelp";
 import { Advice } from "../suggest/Advice";
 import { act, useResume } from "../workspace";
 import { DateField, EntryText, Field } from "./fields";
@@ -181,6 +182,7 @@ export const EntryEditor = memo(function EntryEditor({
         )}
 
         <LineList parentId={entry.id} sectionId={sectionId} lines={entry.points} noun="Point" />
+        {entry.points.length ? <EntryQuestions entryId={entry.id} /> : null}
       </Stack>
     </ItemCard>
   );

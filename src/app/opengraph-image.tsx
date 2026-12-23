@@ -51,7 +51,7 @@ export default function Image() {
             maxWidth: 980,
           }}
         >
-          Build a resume that actually gets read.
+          A resume built for your field and this job.
         </div>
         <div
           style={{
@@ -61,10 +61,10 @@ export default function Image() {
             maxWidth: 900,
           }}
         >
-          Free · Local-first · Privacy-first
+          Free, open source and saved only in your browser
         </div>
         <div style={{ display: "flex", gap: 16, marginTop: 44 }}>
-          {["ATS score", "12 templates", "PDF export", "No signup"].map((label) => (
+          {["IT, HR, accounting", "Job match", "PDF", "No account"].map((label) => (
             <div
               key={label}
               style={{

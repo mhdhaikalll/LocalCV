@@ -2,6 +2,8 @@
 
 import { flushSync } from "react-dom";
 import { create } from "zustand";
+import type { FoundResume } from "@/lib/import/recognise";
+import type { Resume } from "@/lib/model";
 import type { ResumePlan } from "@/lib/render";
 
 /** What the editor and the design controls are pointed at. */
@@ -15,8 +17,26 @@ export interface Target {
 /** Design controls can also apply to everything. */
 export type DesignScope = "resume" | "header" | "all" | "target";
 
-export type Mode = "write" | "tailor" | "design" | "check";
+export type Mode = "write" | "tailor" | "design" | "check" | "letter";
 export type Pane = Mode | "preview";
+
+/** Shown above the panes until dismissed. */
+export interface Notice {
+  title: string;
+  lines: string[];
+  /** Offers to take back what the notice is about. */
+  undo?: string;
+}
+
+/** What was found in a file, to be checked before it is used. */
+export interface Review {
+  fileName: string;
+  found: FoundResume;
+  warnings: string[];
+  settings: Pick<Resume, "discipline" | "stage" | "design">;
+  /** Resumes it will replace; 0 when there is nothing to lose. */
+  replaces: number;
+}
 
 interface StudioUi {
   /** On a phone the preview is a third tab; beside it on wider screens. */
@@ -35,6 +55,13 @@ interface StudioUi {
   deleting: { id: string; label: string } | null;
   /** Entering a job post, for a new resume or the open one. */
   jobDialog: "new" | "edit" | null;
+  /** Pages of the cover letter, from its preview. */
+  letterPages: number | null;
+  dialog: "import" | "versions" | "pdf-tips" | null;
+  review: Review | null;
+  notice: Notice | null;
+  /** The first-run screen was answered, even if nothing is typed yet. */
+  started: boolean;
 }
 
 export const useStudioUi = create<StudioUi>(() => ({
@@ -49,6 +76,11 @@ export const useStudioUi = create<StudioUi>(() => ({
   announcement: "",
   deleting: null,
   jobDialog: null,
+  letterPages: null,
+  dialog: null,
+  review: null,
+  notice: null,
+  started: false,
 }));
 
 export const setUi = useStudioUi.setState;

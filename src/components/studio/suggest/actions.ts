@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { applySuggestion, dismissSuggestion, type Suggestion, type SuggestionTarget } from "@/lib/suggestions";
+import { forgetSuggestion } from "../ai/ai-store";
 import { announce, changeAndFocus, focusOn, setOpen, setUi, showPane } from "../studio-ui";
 import { act, currentWorkspace } from "../workspace";
 import { analyse } from "./analysis";
@@ -18,10 +19,12 @@ function changeAndKeepFocus(change: () => void, fallback: string): void {
 export function accept(suggestion: Suggestion, fallback: string, option = 0): void {
   let done = false;
   changeAndKeepFocus(
-    () =>
+    () => {
       act((ws, resumeId) => {
         done = applySuggestion(ws, resumeId, suggestion, option);
-      }),
+      });
+      if (done && suggestion.source === "ai") forgetSuggestion(suggestion.id);
+    },
     fallback,
   );
   announce(done ? `Done: ${suggestion.title}` : "That text has changed, so nothing was done");
@@ -31,10 +34,16 @@ export function accept(suggestion: Suggestion, fallback: string, option = 0): vo
 export function acceptAll(suggestions: readonly Suggestion[], fallback: string): void {
   let done = 0;
   changeAndKeepFocus(
-    () =>
+    () => {
+      const applied: Suggestion[] = [];
       act((ws, resumeId) => {
-        for (const suggestion of suggestions) if (applySuggestion(ws, resumeId, suggestion)) done++;
-      }),
+        for (const suggestion of suggestions) {
+          if (applySuggestion(ws, resumeId, suggestion)) applied.push(suggestion);
+        }
+      });
+      done = applied.length;
+      for (const { id, source } of applied) if (source === "ai") forgetSuggestion(id);
+    },
     fallback,
   );
   announce(`${done} ${done === 1 ? "change" : "changes"} made. Undo takes them back together.`);
@@ -42,7 +51,10 @@ export function acceptAll(suggestions: readonly Suggestion[], fallback: string):
 
 export function dismiss(suggestion: Suggestion, fallback: string): void {
   changeAndKeepFocus(
-    () => act((ws, resumeId) => dismissSuggestion(ws, resumeId, suggestion.id)),
+    () => {
+      act((ws, resumeId) => dismissSuggestion(ws, resumeId, suggestion.id));
+      if (suggestion.source === "ai") forgetSuggestion(suggestion.id);
+    },
     fallback,
   );
   announce("Suggestion removed");

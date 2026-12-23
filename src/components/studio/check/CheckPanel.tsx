@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Progress, Stack, Text, Title } from "@mantine/core";
-import { IconAlertTriangle, IconCircleCheck, IconCircleDashed } from "@tabler/icons-react";
+import { Alert, Progress, Stack, Text, Title } from "@mantine/core";
 import type { CheckGroup, CheckItem } from "@/lib/check";
 import type { Suggestion, SuggestionCategory } from "@/lib/suggestions";
 import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { useAnalysis } from "../suggest/analysis";
+import { ReviewHelp } from "../ai/AiHelp";
 import { goTo } from "../suggest/actions";
 import { SuggestionList } from "../suggest/SuggestionList";
 import { useResume } from "../workspace";
+import { CheckRow } from "./CheckRow";
 
 const GROUPS: [CheckGroup, string][] = [
   ["job", "This job"],
@@ -29,8 +31,10 @@ const CATEGORIES: [SuggestionCategory, string][] = [
 
 const INTRO_KEY = "rl.check-intro-seen";
 
+/** Only for people who know the score of the editor before this one. */
 function Intro() {
   const [seen, setSeen] = useState(() => {
+    if (!useWorkspaceStore.getState().hasPreviousEditorData()) return true;
     try {
       return window.localStorage.getItem(INTRO_KEY) === "1";
     } catch {
@@ -62,46 +66,8 @@ function Intro() {
 }
 
 function Item({ item }: { item: CheckItem }) {
-  const passed = item.score >= 1;
-  const { target } = item;
-  return (
-    <li className="rl-check" data-passed={passed || undefined}>
-      {passed ? (
-        <IconCircleCheck size={18} aria-label="Passed" role="img" />
-      ) : item.score > 0 ? (
-        <IconCircleDashed size={18} aria-label="Partly there" role="img" />
-      ) : (
-        <IconAlertTriangle size={18} aria-label="Needs work" role="img" />
-      )}
-      <div className="rl-check-text">
-        <Text size="sm" fw={passed ? 400 : 600}>
-          {item.label}
-          {item.detail ? (
-            <Text component="span" size="xs" c="dimmed">
-              {" "}
-              · {item.detail}
-            </Text>
-          ) : null}
-        </Text>
-        {passed ? null : (
-          <Text size="xs" c="dimmed">
-            {item.advice}
-          </Text>
-        )}
-      </div>
-      {!passed && target ? (
-        <Button
-          size="compact-sm"
-          variant="subtle"
-          className="rl-touch-row"
-          aria-label={`Go to: ${item.label}`}
-          onClick={() => goTo(target)}
-        >
-          Go to it
-        </Button>
-      ) : null}
-    </li>
-  );
+  const { target, ...check } = item;
+  return <CheckRow {...check} onGo={target ? () => goTo(target) : undefined} />;
 }
 
 export function CheckPanel() {
@@ -167,6 +133,7 @@ export function CheckPanel() {
             const list = byCategory.get(category);
             return list ? <SuggestionList key={category} title={label} suggestions={list} /> : null;
           })}
+          <ReviewHelp />
           {suggestions.length === 0 ? (
             <Text size="sm">No suggestions left. Read it once more, then send it.</Text>
           ) : null}

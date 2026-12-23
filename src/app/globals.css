@@ -153,71 +153,15 @@ body {
   min-width: 0;
 }
 
-/* ---- Resume preview page sizing ---- */
-/* The page is a document, not app chrome: it stays white and dark-ink in both
-   schemes, so a PDF exported at night matches one exported by day. */
-#resume-preview {
-  --page-w: 8.5in;
-  width: var(--page-w);
-  min-height: 11in;
-  background: #ffffff;
-  /* Literal ink, not `--color-text`: that token flips to near-white in dark
-     mode, which would render the resume pale-on-white. */
-  color: #2c3a3e;
-  color-scheme: light;
-  box-shadow: var(--shadow-page);
-}
-
-[data-mantine-color-scheme="dark"] #resume-preview,
 [data-mantine-color-scheme="dark"] .resume-frame {
   background: #ffffff;
   color: #2c3a3e;
   color-scheme: light;
 }
 
-/* Preview scale-down inside the pane is handled by transform on a wrapper */
-.preview-scaler {
-  transform-origin: top center;
-}
-
-/* Word-level diff in the polish review. Fixed light hues would be unreadable on
-   a dark surface, so each scheme gets its own pair with contrast checked. */
-.diff-add {
-  background: #d3f9d8;
-  color: #1b4332;
-}
-
-.diff-remove {
-  background: #ffe3e3;
-  color: #7a1f1f;
-  text-decoration: line-through;
-}
-
-[data-mantine-color-scheme="dark"] .diff-add {
-  background: rgba(64, 192, 87, 0.24);
-  color: #b2f2bb;
-}
-
-[data-mantine-color-scheme="dark"] .diff-remove {
-  background: rgba(250, 82, 82, 0.24);
-  color: #ffc9c9;
-}
-
 /* =====================================================================
-   Editor
+   Shared by the editor and its dialogs
    ===================================================================== */
-
-.rl-app-header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.rl-header-divider {
-  width: 1px;
-  height: 22px;
-  background: var(--color-border);
-  flex-shrink: 0;
-}
 
 .rl-save-status {
   display: inline-flex;
@@ -234,210 +178,6 @@ body {
   border-radius: 50%;
   background: var(--mantine-color-green-6);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--mantine-color-green-6) 20%, transparent);
-}
-
-.rl-tool-btn[data-active] {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.rl-score-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 12px 0 6px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease;
-}
-
-.rl-score-pill:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-muted);
-}
-
-.rl-score-pill-value {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
-}
-
-.rl-score-pill-value[data-tone="good"] {
-  background: #15803d;
-}
-.rl-score-pill-value[data-tone="fair"] {
-  background: #a16207;
-}
-.rl-score-pill-value[data-tone="poor"] {
-  background: #b91c1c;
-}
-
-.rl-import-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  background: color-mix(in srgb, var(--mantine-color-yellow-5) 14%, var(--color-surface));
-  border-bottom: 1px solid color-mix(in srgb, var(--mantine-color-yellow-6) 35%, var(--color-border));
-  color: var(--color-text);
-}
-
-/* Split panes */
-.editor-split {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: stretch;
-}
-
-.editor-form-pane {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  background: var(--color-surface-muted);
-  border-right: 1px solid var(--color-border);
-}
-
-.editor-preview-pane {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  background: var(--color-stage);
-}
-
-@media (min-width: 48em) {
-  .editor-form-pane {
-    flex: 0 0 clamp(380px, 42%, 620px);
-  }
-}
-
-@media (max-width: 47.99em) {
-  .editor-form-pane {
-    flex: 1 1 100%;
-    border-right: none;
-  }
-  .editor-pane-hidden-mobile {
-    display: none !important;
-  }
-}
-
-.rl-pane-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-  flex-shrink: 0;
-}
-
-.rl-pane-title {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--color-heading);
-  letter-spacing: -0.005em;
-}
-
-.rl-progress-track {
-  width: 88px;
-}
-
-/* Section list (accordion) */
-.rl-section-item {
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: var(--mantine-radius-lg);
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.rl-section-item + .rl-section-item {
-  margin-top: 8px;
-}
-
-.rl-section-item[data-active] {
-  border-color: color-mix(in srgb, var(--color-primary-ring) 45%, var(--color-border));
-  box-shadow: var(--shadow-card);
-}
-
-.rl-section-control {
-  border-radius: var(--mantine-radius-lg);
-  padding-block: 4px;
-  padding-inline: 12px;
-}
-
-.rl-section-control:hover {
-  background: color-mix(in srgb, var(--color-surface-sunken) 70%, transparent);
-}
-
-.rl-section-item[data-active] .rl-section-control {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.rl-section-content {
-  padding: 4px 16px 16px;
-}
-
-.rl-section-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  flex-shrink: 0;
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-
-.rl-section-icon[data-filled] {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.rl-section-title {
-  font-size: 0.9rem;
-  font-weight: 650;
-  color: var(--color-heading);
-  line-height: 1.3;
-}
-
-.rl-section-meta {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  line-height: 1.35;
-}
-
-.rl-section-check {
-  color: var(--color-primary);
-  flex-shrink: 0;
 }
 
 /* Preview pane */
@@ -468,19 +208,6 @@ body {
 .rl-drawer-body {
   padding-top: 20px !important;
   padding-bottom: 32px !important;
-}
-
-.rl-drawer-heading {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-heading);
-  line-height: 1.25;
-}
-
-.rl-drawer-subheading {
-  font-size: 0.78rem;
-  color: var(--color-text-muted);
-  line-height: 1.35;
 }
 
 .rl-panel-label {
@@ -558,18 +285,6 @@ body {
   margin-bottom: 6px;
   background: var(--color-primary-soft);
   color: var(--color-primary);
-}
-
-/* Sortable section rows in the template panel */
-.sort-row {
-  border: 1px solid var(--color-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--color-surface-raised);
-  padding: 4px 6px;
-}
-
-.sort-row + .sort-row {
-  margin-top: 6px;
 }
 
 /* =====================================================================
@@ -989,10 +704,6 @@ body {
   box-shadow: var(--shadow-card);
 }
 
-.ats-toggle {
-  flex-shrink: 0;
-}
-
 .ats-textarea {
   width: 100%;
   resize: vertical;
@@ -1012,8 +723,33 @@ body {
   border-color: var(--color-primary-ring);
 }
 
-.ats-keywords {
+.landing-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--color-border-subtle);
+}
+
+.landing-terms li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.landing-terms li[data-ok] {
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+}
+
+.landing-terms li[data-ok] svg {
+  color: var(--color-primary);
 }
 
 .landing-accordion :where(.mantine-Accordion-item) {
@@ -1112,9 +848,6 @@ body {
   .feature-card {
     padding: 20px;
   }
-  .ats-toggle {
-    width: 100%;
-  }
   .landing-cta {
     border-radius: 16px;
   }
@@ -1130,7 +863,7 @@ body {
 }
 
 /* =====================================================================
-   Studio (/studio): the editor that replaces the one above
+   Editor (/resume)
    ===================================================================== */
 
 /* The sheets of paper. White with dark ink in both schemes, like the PDF. */
@@ -1210,6 +943,18 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: 248px minmax(380px, 1fr) minmax(420px, 1.15fr);
+}
+
+.rl-studio[data-mode="letter"] .rl-studio-panes {
+  grid-template-columns: minmax(420px, 1fr) minmax(420px, 1.15fr);
+}
+
+.rl-empty-preview {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
 }
 
 .rl-outline-pane,
@@ -1324,6 +1069,48 @@ body {
   touch-action: none;
 }
 
+.rl-first-run {
+  min-height: 100dvh;
+  background: var(--color-surface-muted);
+}
+
+.rl-first-run main {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 40px 16px 64px;
+}
+
+.rl-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  background: var(--color-surface-raised);
+}
+
+.rl-choice[data-checked] {
+  border-color: var(--color-primary-ring);
+  background: var(--color-primary-soft);
+}
+
+.rl-versions {
+  display: flex;
+  flex-direction: column;
+}
+
+.rl-versions > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+}
+
+.rl-versions > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
 .rl-item-names {
   display: flex;
   flex-direction: column;
@@ -1401,6 +1188,87 @@ body {
   padding-left: 1.75rem;
   list-style: decimal;
   font-size: 0.875rem;
+}
+
+/* What was found in an imported file */
+.rl-found {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.rl-found-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rl-found-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rl-found-entry {
+  overflow-wrap: anywhere;
+}
+
+.rl-found-entry:focus {
+  outline: 2px solid var(--color-primary-ring);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.rl-found-note svg {
+  display: inline;
+  vertical-align: -2px;
+}
+
+.rl-found-lines,
+.rl-found-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.rl-found-lines {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--color-border);
+}
+
+.rl-found-lines li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rl-found-lines button {
+  flex-shrink: 0;
+}
+
+.rl-found-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 calc(-1 * var(--mantine-spacing-md));
+  padding: 12px var(--mantine-spacing-md);
+  border-top: 1px solid var(--color-border);
+  background: var(--mantine-color-body);
+}
+
+@media (pointer: coarse) {
+  .rl-found-action {
+    min-height: 44px;
+  }
 }
 
 /* Entries, groups, certifications and references */
@@ -1754,6 +1622,99 @@ body {
   overflow-wrap: anywhere;
 }
 
+.rl-quote-new,
+.rl-wording .rl-quote {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+
+/* AI help */
+.rl-ai {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.rl-ai:focus {
+  outline: none;
+}
+
+.rl-ai:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.rl-ai-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rl-ai-head > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-primary);
+}
+
+.rl-ai-status {
+  flex: 1;
+  min-width: 0;
+}
+
+.rl-ai-block {
+  margin-top: 12px;
+}
+
+.rl-wording + .rl-wording {
+  margin-top: 10px;
+}
+
+.rl-wording mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  color: inherit;
+  background: var(--mantine-color-yellow-3);
+}
+
+[data-mantine-color-scheme="dark"] .rl-wording mark {
+  background: rgb(250 176 5 / 35%);
+}
+
+.rl-claim-note {
+  margin-top: 4px;
+}
+
+.rl-ai-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.rl-sent {
+  max-height: 320px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+/* On a phone the menu has the same action, and the line needs the width. */
+@media (pointer: coarse), (max-width: 640px) {
+  .rl-ai-point {
+    display: none;
+  }
+}
+
 /* Check */
 .rl-check {
   display: flex;
@@ -1930,80 +1891,7 @@ body {
   display: none;
 }
 
-/* ---- Print stylesheet (08-pdf-export.md) ----
-   Attribute-driven rather than id-driven, because the editor now prints two
-   different surfaces: the resume and the cover letter. Exactly one node carries
-   `data-print-root` at a time; the editor sets it on whichever surface the user
-   asked to print, so the two can never print on top of each other. */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  [data-print-root],
-  [data-print-root] * {
-    visibility: visible;
-  }
-  /* Page margins come from `@page`, injected from the user's settings by
-     `lib/export/print-page-style.ts`. Element padding cannot do this job: it
-     applies only to the first printed page, which is why page two used to start
-     flush against the paper edge. */
-  [data-print-root] {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 0 !important;
-    width: 100%;
-    min-height: auto;
-    box-shadow: none;
-  }
-  .preview-scaler {
-    transform: none !important;
-  }
-  /* Mirror of `lib/layout/paginate.ts`. A section is atomic, so it never splits
-     across the bottom margin; the planner decides which sections start a page. */
-  [data-print-root] section {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  [data-print-root] h2 {
-    break-after: avoid;
-    break-inside: avoid;
-    page-break-after: avoid;
-    page-break-inside: avoid;
-  }
-  [data-print-root] .resume-entry {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  [data-print-root] ul,
-  [data-print-root] li {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-  [data-print-root] p {
-    orphans: 2;
-    widows: 2;
-  }
-  /* The planner's decision, replayed in print. The spacer has already pushed the
-     content down in the preview, so print does not need to re-add it; the
-     section simply starts a fresh page. */
-  [data-print-root] [data-page-break-before="true"] {
-    break-before: page;
-    page-break-before: always;
-  }
-  /* A letter is one page, so it never needs a forced break. */
-  [data-print-root] .cover-letter-body {
-    break-inside: auto;
-  }
-  /* Editor-only affordances, never part of the document. */
-  [data-page-spacer],
-  .page-sheet-edge,
-  .page-break-guide {
-    display: none !important;
-  }
-}
-
-/* The studio prints a copy of its sheets and nothing else; see
+/* Prints a copy of the sheets and nothing else; see
    `lib/export/print-resume.ts`. */
 @media print {
   body[data-printing-resume] {
@@ -2015,7 +1903,6 @@ body {
   }
   #resume-print,
   #resume-print * {
-    visibility: visible;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

@@ -36,6 +36,9 @@ const MONTHS: Record<string, number> = {
   dec: 12, december: 12, dis: 12, disember: 12,
 };
 
+/** For finding dates inside longer text, longest first so "march" wins over "mar". */
+export const MONTH_NAMES = Object.keys(MONTHS).sort((a, b) => b.length - a.length);
+
 const YEAR = "((?:19|20)\\d{2})";
 const YEAR_ONLY = new RegExp(`^${YEAR}$`);
 const YEAR_MONTH = new RegExp(`^${YEAR}[-/.](\\d{1,2})$`);

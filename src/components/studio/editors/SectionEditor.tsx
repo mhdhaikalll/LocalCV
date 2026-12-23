@@ -5,6 +5,7 @@ import { ActionIcon, Alert, Button, Text, TextInput, Tooltip } from "@mantine/co
 import { IconEye, IconEyeOff, IconPalette, IconPlus } from "@tabler/icons-react";
 import * as model from "@/lib/model";
 import type { Section } from "@/lib/model";
+import { SummaryHelp } from "../ai/AiHelp";
 import { addSectionItem, itemFocusKey, itemNoun } from "../items";
 import { registerFocus, setUi, showPane } from "../studio-ui";
 import { FormatBar } from "../text/FormatBar";
@@ -39,12 +40,20 @@ function Items({ section }: { section: Section }) {
 
   if (section.kind === "text") {
     return (
-      <LineList
-        parentId={section.id}
-        sectionId={section.id}
-        lines={section.items}
-        noun="Paragraph"
-      />
+      <>
+        <LineList
+          parentId={section.id}
+          sectionId={section.id}
+          lines={section.items}
+          noun="Paragraph"
+        />
+        {section.role === "summary" ? (
+          <SummaryHelp
+            sectionId={section.id}
+            written={section.items.some((item) => !model.isBlank(item.text))}
+          />
+        ) : null}
+      </>
     );
   }
   if (section.kind === "list") {

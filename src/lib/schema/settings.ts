@@ -19,20 +19,6 @@ export const TemplateIdSchema = z.enum([
 ]);
 export type TemplateId = z.infer<typeof TemplateIdSchema>;
 
-export const TemplateDescriptorSchema = z.object({
-  id: TemplateIdSchema,
-  name: z.string(),
-  description: z.string(),
-  atsSafe: z.boolean().default(true),
-  customizable: z.object({
-    font: z.boolean().default(true),
-    color: z.boolean().default(true),
-    spacing: z.boolean().default(true),
-  }),
-  columns: z.number().int().min(1).max(2).default(1),
-});
-export type TemplateDescriptor = z.infer<typeof TemplateDescriptorSchema>;
-
 // ---- Settings ----
 export const ResumeSettingsSchema = z.object({
   templateId: TemplateIdSchema.default("classic"),
@@ -50,13 +36,6 @@ export type ResumeSettings = z.infer<typeof ResumeSettingsSchema>;
 export function createDefaultSettings(): ResumeSettings {
   return ResumeSettingsSchema.parse({});
 }
-
-// ---- Job Description ----
-export const JobDescriptionSchema = z.object({
-  text: z.string(),
-  title: z.string().optional(),
-});
-export type JobDescription = z.infer<typeof JobDescriptionSchema>;
 
 // ---- JSON export envelope ----
 export const ExportEnvelopeSchema = z.object({

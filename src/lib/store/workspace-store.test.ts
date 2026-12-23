@@ -284,3 +284,94 @@ describe("snapshots and import", () => {
     expect(await store.getState().listSnapshots()).toEqual([]);
   });
 });
+
+describe("data from the previous editor", () => {
+  const V1_LATER = V1_RAW.replace("Priya Raman", "Priya Later");
+
+  it("says nothing while it is unchanged", async () => {
+    localStorage.setItem(V1_KEY, V1_RAW);
+    await open();
+    const again = await open();
+    expect(again.getState().previousEditorCopy).toBeNull();
+    expect(await again.getState().listSnapshots()).toEqual([]);
+  });
+
+  it("keeps a copy when it was used again, says so once, and can open it", async () => {
+    localStorage.setItem(V1_KEY, V1_RAW);
+    const first = await open();
+    rename(first, "Mine");
+    await first.getState().flush();
+
+    localStorage.setItem(V1_KEY, V1_LATER);
+    const store = await open();
+    expect(name(store)).toBe("Mine");
+    const id = store.getState().previousEditorCopy!;
+    expect((await store.getState().listSnapshots())[0]).toMatchObject({ id, reason: "From the previous editor" });
+    expect(await store.getState().restoreSnapshot(id)).toBe(true);
+    expect(name(store)).toBe("Priya Later");
+    store.getState().undo();
+    expect(name(store)).toBe("Mine");
+
+    expect((await open()).getState().previousEditorCopy).toBeNull();
+    expect(localStorage.getItem(V1_KEY)).toBe(V1_LATER);
+  });
+
+  it("is simply opened when nothing was written here yet", async () => {
+    expect(name(await open())).toBe("");
+    localStorage.setItem(V1_KEY, V1_RAW);
+    const store = await open();
+    expect(name(store)).toBe("Priya Raman");
+    expect(store.getState().previousEditorCopy).toBeNull();
+    expect(name(await open())).toBe("Priya Raman");
+  });
+});
+
+describe("saved data that cannot be read", () => {
+  const damaged = { version: 3, secret: "keep me" };
+  const openDamaged = async () => {
+    await storage().save(damaged as unknown as Workspace, 0);
+    return open();
+  };
+
+  it("can be downloaded as it is", async () => {
+    const store = await openDamaged();
+    expect(JSON.parse((await store.getState().readUnreadable())!)).toEqual(damaged);
+  });
+
+  it("is kept when starting blank or from the previous editor", async () => {
+    localStorage.setItem(V1_KEY, V1_RAW);
+    const store = await openDamaged();
+    expect(store.getState().hasPreviousEditorData()).toBe(true);
+    expect(await store.getState().startFrom("previous-editor")).toBe(true);
+    expect(store.getState().status).toBe("ready");
+    expect(name(store)).toBe("Priya Raman");
+    expect((await store.getState().listSnapshots()).map(({ reason }) => reason)).toContain("Could not be opened");
+    await store.getState().flush();
+    expect(name(await open())).toBe("Priya Raman");
+  });
+
+  it("is not replaced when a copy of it cannot be kept", async () => {
+    await storage().save(damaged as unknown as Workspace, 0);
+    const store = await open({ storage: { ...storage(), addSnapshot: () => Promise.reject(new Error("full")) } });
+    expect(await store.getState().startFrom("blank")).toBe(false);
+    expect(store.getState().status).toBe("failed");
+    expect((await storage().load())?.workspace).toEqual(damaged);
+  });
+
+  it("can be replaced by an earlier version", async () => {
+    const id = await storage().addSnapshot("Before import", { ...createWorkspace() });
+    const store = await openDamaged();
+    expect(await store.getState().startFrom({ snapshot: id })).toBe(true);
+    expect(store.getState().status).toBe("ready");
+  });
+});
+
+it("replaces everything as one step that can be undone, with a copy first", async () => {
+  const store = await open();
+  rename(store, "Before");
+  await store.getState().replaceWorkspace(createWorkspace(), "Before import");
+  expect(name(store)).toBe("");
+  expect((await store.getState().listSnapshots())[0].reason).toBe("Before import");
+  store.getState().undo();
+  expect(name(store)).toBe("Before");
+});

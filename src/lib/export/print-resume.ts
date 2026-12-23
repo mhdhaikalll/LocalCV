@@ -1,7 +1,7 @@
 const PRINT_ID = "resume-print";
 
 /**
- * Print the sheets of `ResumePages` and nothing else.
+ * Print the sheets of `ResumePages` or `LetterPages` and nothing else.
  *
  * The preview sits inside scrolling, scaled panes that print badly, so its
  * sheets are copied to the end of <body> just before printing. This runs for
@@ -42,14 +42,14 @@ export function installResumePrinting(
 }
 
 /** Open the print dialog with a useful file name, e.g. `nur-contoh-resume`. */
-export function printResume(name: string): void {
+export function printPages(name: string, kind: "resume" | "cover-letter"): void {
   const title = document.title;
   const slug = name
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
-  document.title = slug ? `${slug}-resume` : "resume";
+  document.title = slug ? `${slug}-${kind}` : kind;
   window.addEventListener("afterprint", () => void (document.title = title), { once: true });
   window.print();
 }

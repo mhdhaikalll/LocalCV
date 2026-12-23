@@ -6,6 +6,7 @@ import { vocabularyFor } from "@/lib/disciplines";
 import { parseJobPost } from "@/lib/matching";
 import * as model from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { useAiOn } from "../ai/ai-store";
 import { announce, setUi, showPane, useStudioUi } from "../studio-ui";
 import { act, currentResume } from "../workspace";
 
@@ -18,6 +19,7 @@ export function resumeNameFor(jobTitle: string, company: string): string {
 
 function JobForm({ editing, onClose }: { editing: boolean; onClose: () => void }) {
   const [open] = useState(currentResume);
+  const aiOn = useAiOn();
   const resumes = useWorkspaceStore((state) => state.workspace!.resumes);
   const [fromId, setFromId] = useState(open.id);
   const [target, setTarget] = useState<model.Target>(
@@ -54,7 +56,11 @@ function JobForm({ editing, onClose }: { editing: boolean; onClose: () => void }
         )}
         <Textarea
           label="Job post"
-          description="Paste the whole post. It is read in this browser and not sent anywhere."
+          description={
+            aiOn
+              ? "Paste the whole post. It is read in this browser, and sent only if you ask the AI for help."
+              : "Paste the whole post. It is read in this browser and not sent anywhere."
+          }
           autosize
           minRows={7}
           maxRows={12}

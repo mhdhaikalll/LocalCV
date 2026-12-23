@@ -2,11 +2,13 @@ import { produce } from "immer";
 import { create } from "zustand";
 import {
   createWorkspace,
+  isBlankWorkspace,
   migrateV1,
   parseBackup,
   parseV1Storage,
   repairWorkspace,
   WorkspaceSchema,
+  type V1State,
   type Workspace,
 } from "@/lib/model";
 import { STORAGE_KEYS } from "@/lib/schema";
@@ -31,12 +33,20 @@ export type SaveState =
   /** Another tab saved first. Nothing is written until `resolveConflict`. */
   | { status: "conflict" };
 
+/** What can be opened in place of saved data that cannot be read. */
+export type RecoverySource = { snapshot: number } | "previous-editor" | "blank";
+
 export interface WorkspaceState {
   /** `failed` means saved data exists but could not be read; it is left alone. */
   status: "loading" | "ready" | "failed";
   /** Null until `status` is `ready`. */
   workspace: Workspace | null;
   save: SaveState;
+  /**
+   * Set when the previous editor's data changed after it was taken over, for
+   * example during a rollback. That copy is kept as this snapshot.
+   */
+  previousEditorCopy: number | null;
   past: Workspace[];
   future: Workspace[];
 
@@ -63,6 +73,19 @@ export interface WorkspaceState {
   restoreSnapshot: (id: number) => Promise<boolean>;
   /** Replace everything from a backup file. Undoable, with a snapshot first. */
   importBackup: (text: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Replace everything. Undoable, with a snapshot first. */
+  replaceWorkspace: (workspace: Workspace, reason: string) => Promise<void>;
+  dismissPreviousEditorCopy: () => void;
+
+  /** Only while `status` is `failed`: the saved data as it is, to keep or send. */
+  readUnreadable: () => Promise<string | null>;
+  /** Whether the previous editor's data can be opened. */
+  hasPreviousEditorData: () => boolean;
+  /**
+   * Only while `status` is `failed`. The unreadable data is kept as a snapshot
+   * first; when that is not possible nothing changes and this returns false.
+   */
+  startFrom: (source: RecoverySource) => Promise<boolean>;
 }
 
 export interface WorkspaceStoreOptions {
@@ -75,6 +98,24 @@ export interface WorkspaceStoreOptions {
 function readV1FromLocalStorage(): string | null {
   try {
     return window.localStorage.getItem(STORAGE_KEYS.resume);
+  } catch {
+    return null;
+  }
+}
+
+/** Tells two states of the v1 data apart. FNV-1a; a match only skips a notice. */
+function markOf(v1: V1State): string {
+  const text = JSON.stringify([v1.document, v1.settings, v1.jobDescription, v1.coverLetter]);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return `${text.length}:${hash}`;
+}
+
+function migrateSafely(v1: V1State): Workspace | null {
+  try {
+    return migrateV1(v1);
   } catch {
     return null;
   }
@@ -201,12 +242,32 @@ export function createWorkspaceStore({
       }
     };
 
+    /** Keep a copy of v1 data that changed since it was taken over, and say so. */
+    const noticePreviousEditor = async () => {
+      const v1 = parseV1Storage(readV1());
+      if (!v1 || get().status !== "ready") return;
+      const mark = markOf(v1);
+      if ((await storage.loadV1Mark()) === mark) return;
+      const workspace = migrateSafely(v1);
+      const { workspace: current } = get();
+      if (workspace && current && isBlankWorkspace(current)) {
+        // Nothing was written here yet, so there is nothing to choose between.
+        set({ workspace, save: { status: "saving" } });
+        await flush();
+      } else if (workspace && !isBlankWorkspace(workspace)) {
+        const id = await storage.addSnapshot("From the previous editor", workspace);
+        set({ previousEditorCopy: id });
+      }
+      await storage.saveV1Mark(mark);
+    };
+
     const load = async () => {
       let failure: unknown;
       try {
         if (await loadStored()) {
           // Whatever happens here, the stored workspace is loaded and usable.
           await recoverPending().catch(() => {});
+          await noticePreviousEditor().catch(() => {});
           return;
         }
       } catch (error) {
@@ -215,7 +276,12 @@ export function createWorkspaceStore({
 
       // First visit, or storage is blocked: start from v1 data when there is any.
       const v1 = parseV1Storage(readV1());
-      set({ status: "ready", workspace: v1 ? migrateV1(v1) : createWorkspace() });
+      const workspace = v1 ? migrateSafely(v1) : createWorkspace();
+      if (!workspace) {
+        set({ status: "failed" });
+        return;
+      }
+      set({ status: "ready", workspace });
       if (failure) {
         set({ save: saveError(failure) });
         return;
@@ -225,6 +291,7 @@ export function createWorkspaceStore({
       await flush();
       // Another tab migrated at the same moment; use its result.
       if (get().save.status === "conflict") await loadStored();
+      if (v1) await storage.saveV1Mark(markOf(v1)).catch(() => {});
     };
 
     const snapshot = async (reason: string) => {
@@ -238,10 +305,16 @@ export function createWorkspaceStore({
       }
     };
 
+    const replaceWorkspace = async (workspace: Workspace, reason: string) => {
+      await snapshot(reason);
+      commit(workspace);
+    };
+
     return {
       status: "loading",
       workspace: null,
       save: { status: "saved" },
+      previousEditorCopy: null,
       past: [],
       future: [],
 
@@ -336,17 +409,49 @@ export function createWorkspaceStore({
       restoreSnapshot: async (id) => {
         const restored = parseWorkspace(await storage.getSnapshot(id).catch(() => undefined));
         if (!restored) return false;
-        await snapshot("Before restoring a snapshot");
-        commit(restored);
+        await replaceWorkspace(restored, "Before going back to an earlier version");
         return true;
       },
 
       importBackup: async (text) => {
         const result = parseBackup(text);
         if (!result.ok) return result;
-        await snapshot("Before import");
-        commit(result.workspace);
+        await replaceWorkspace(result.workspace, "Before import");
         return { ok: true };
+      },
+
+      replaceWorkspace,
+      dismissPreviousEditorCopy: () => set({ previousEditorCopy: null }),
+
+      readUnreadable: async () => {
+        const stored = await storage.load().catch(() => null);
+        return stored ? JSON.stringify(stored.workspace, null, 2) : readV1();
+      },
+
+      hasPreviousEditorData: () => {
+        const v1 = parseV1Storage(readV1());
+        return v1 !== null && migrateSafely(v1) !== null;
+      },
+
+      startFrom: async (source) => {
+        if (get().status !== "failed") return false;
+        try {
+          const v1 = parseV1Storage(readV1());
+          const workspace =
+            source === "blank"
+              ? createWorkspace()
+              : source === "previous-editor"
+                ? v1 && migrateSafely(v1)
+                : parseWorkspace(await storage.getSnapshot(source.snapshot));
+          if (!workspace) return false;
+          const unreadable = await storage.load();
+          if (unreadable) await storage.addSnapshot("Could not be opened", unreadable.workspace);
+          adopt(workspace, await storage.save(workspace, null));
+          if (v1) await storage.saveV1Mark(markOf(v1));
+          return true;
+        } catch {
+          return get().status === "ready";
+        }
       },
     };
   });

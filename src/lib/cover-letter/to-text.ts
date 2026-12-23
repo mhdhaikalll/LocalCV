@@ -1,4 +1,4 @@
-import type { CoverLetter } from "@/lib/schema";
+import type { CoverLetter } from "@/lib/schema/cover-letter";
 
 /**
  * Plain-text rendering of a letter, for portals that want a paste.

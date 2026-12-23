@@ -31,19 +31,27 @@ export function applySuggestion(
   suggestion: Suggestion,
   option = 0,
 ): boolean {
-  const { operation, basedOn, target } = suggestion;
+  const { operation } = suggestion;
   const resume = model.getResume(ws, resumeId);
-  if (!operation || !resume) return false;
-  if (basedOn !== undefined) {
-    const id = target?.childId ?? target?.itemId;
-    if (!id || currentText(ws, resumeId, id) !== basedOn) return false;
-  }
+  if (!operation || !resume || isOutdated(ws, resumeId, suggestion)) return false;
 
   switch (operation.op) {
     case "replaceText": {
       const text = operation.options[option];
       if (!text) return false;
       model.setText(ws, resumeId, operation.id, text);
+      return true;
+    }
+    case "addText": {
+      const text = operation.options[option];
+      const section = model.findSection(ws, operation.sectionId);
+      // Someone may have started writing in the meantime.
+      if (!text || section?.kind !== "text" || section.items.some((item) => !model.isBlank(item.text))) return false;
+      const [blank] = section.items;
+      if (blank) {
+        model.setText(ws, resumeId, blank.id, text);
+        model.setHidden(ws, resumeId, blank.id, false);
+      } else model.addItem(ws, resumeId, section.id, { id: uuid(), text });
       return true;
     }
     case "resetText":
@@ -91,6 +99,12 @@ export function dismissSuggestion(ws: Workspace, resumeId: string, id: string): 
 }
 
 /** Safe to accept without a person looking at each one. */
-export function isSettled(suggestion: Suggestion): boolean {
-  return suggestion.operation !== undefined && suggestion.question === undefined;
+export function isSettled({ operation, question, claims }: Suggestion): boolean {
+  return operation !== undefined && question === undefined && !claims?.some((list) => list.length > 0);
+}
+
+/** The text this was written for has changed since, so it can no longer be used. */
+export function isOutdated(ws: Workspace, resumeId: string, { basedOn, target }: Suggestion): boolean {
+  const id = target?.childId ?? target?.itemId;
+  return basedOn !== undefined && (!id || currentText(ws, resumeId, id) !== basedOn);
 }

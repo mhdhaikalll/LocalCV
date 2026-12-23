@@ -19,7 +19,7 @@ export default defineConfig({
     ? undefined
     : {
         command: `npm run build && npx next start -p ${PORT}`,
-        url: `http://localhost:${PORT}/studio`,
+        url: `http://localhost:${PORT}/resume`,
         timeout: 240_000,
         reuseExistingServer: true,
       },

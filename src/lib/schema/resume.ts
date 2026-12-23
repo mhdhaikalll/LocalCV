@@ -174,32 +174,6 @@ export const DEFAULT_SECTION_ORDER: SectionId[] = [
   "interests",
 ];
 
-/** Heading shown on the resume for each section. */
-export const SECTION_LABELS: Record<SectionId, string> = {
-  summary: "Summary",
-  experience: "Experience",
-  education: "Education",
-  projects: "Projects",
-  skills: "Skills",
-  certifications: "Certifications",
-  extracurriculars: "Extracurricular Activities",
-  additional: DEFAULT_ADDITIONAL_HEADING,
-  references: "References",
-  languages: "Languages",
-  interests: "Interests",
-};
-
-/**
- * Sections with a user-editable heading fall back to the stored heading so the
- * resume, section-order UI, and editor tab all agree.
- */
-export function getSectionLabel(doc: ResumeDocument, section: SectionId): string {
-  if (section === "additional") {
-    return doc.additional.heading.trim() || SECTION_LABELS.additional;
-  }
-  return SECTION_LABELS[section];
-}
-
 // ---- ResumeDocument ----
 export const ResumeDocumentSchema = z.object({
   version: z.literal(1),

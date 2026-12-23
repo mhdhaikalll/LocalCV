@@ -1,394 +1,230 @@
-import {
-  type ResumeDocument,
-  type SectionId,
-} from "@/lib/schema";
-import { resumeToText } from "@/lib/ats/scoring";
-import { extractTerms, normalizeTerm, stem } from "@/lib/ats/keywords";
-import { canonicalize, canonicalizePhrase, hasVariant } from "@/lib/ats/lexicon";
-import {
-  FALLBACK_COMPANY,
-  FALLBACK_ROLE,
-  fillSentence,
-  greeting,
-  lowerFirst,
-  rawSentence,
-  signOff,
-  subjectLine,
-} from "./sentences";
+import type { JobMatch } from "@/lib/matching";
+import { toPlain, type Entry, type ResolvedResume, type SectionRole } from "@/lib/model";
+import { MAX_PARAGRAPH_LENGTH, type CoverLetter, type CoverLetterTone } from "@/lib/schema/cover-letter";
+import { openingVerb } from "@/lib/suggestions/verbs";
+import { resumeText } from "./resume-text";
+import { FALLBACK_COMPANY, FALLBACK_ROLE, sentence, signOffFor } from "./sentences";
+import { wordCount } from "./words";
 
-export type CoverLetterTone = "direct" | "warm" | "formal";
-export type CoverLetterEmphasis = "experience" | "projects" | "skills";
+export type LetterEmphasis = "experience" | "projects";
 
 export interface GenerateInput {
-  document: ResumeDocument;
-  jobDescription: string;
+  resume: ResolvedResume;
   jobTitle: string;
   company: string;
+  /** Who it is addressed to, when known. */
+  recipient?: string;
   tone: CoverLetterTone;
-  emphasis: CoverLetterEmphasis;
+  emphasis: LetterEmphasis;
+  /** How the resume answers the job post, when there is one. */
+  match?: JobMatch;
 }
 
-export interface GeneratedSource {
-  section: SectionId;
-  entryId?: string;
-  /** Human-readable provenance, e.g. "Northwind Labs, bullet 2". */
-  label: string;
-}
-
-export interface GeneratedParagraph {
-  text: string;
-  sources: GeneratedSource[];
-}
-
-export interface GeneratedLetter {
-  greeting: string;
+export type LetterDraft = Pick<CoverLetter, "greeting" | "paragraphs" | "signOff"> & {
   subject: string;
-  paragraphs: GeneratedParagraph[];
-  signOff: string;
-  /** True when the job description gave nothing to rank against. */
-  general: boolean;
-}
+};
 
-export type GenerateResult =
-  | { ok: true; letter: GeneratedLetter }
-  | { ok: false; reason: string };
-
-/** A bullet plus where it came from and how strongly it matches the posting. */
-interface ScoredBullet {
+interface Fact {
+  id: string;
   text: string;
-  source: GeneratedSource;
+  entry: Entry;
   score: number;
   order: number;
 }
 
-const DIGIT_BONUS = 3;
+const WORK = new Set<SectionRole>(["experience", "engagements"]);
+const ENOUGH_WORDS = 200;
+const MAX_FACTS = 8;
+const MAX_JOBS = 3;
 
-/** Same comparison key the ATS panel uses, so both rank alike. */
-function canonicalKey(term: string): string {
-  const normalized = normalizeTerm(term);
-  if (!normalized) return "";
-  const whole = canonicalizePhrase(normalized);
-  if (whole !== normalized) return whole;
-  return normalized
-    .split(" ")
-    .filter(Boolean)
-    .map((token) => canonicalize(stem(token)))
-    .join(" ");
+const entriesWith = ({ sections }: ResolvedResume, roles: ReadonlySet<SectionRole>): Entry[] =>
+  sections.flatMap((section) =>
+    section.kind === "entries" && roles.has(section.role) ? section.items : [],
+  );
+
+const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+const asSentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+/** Words that end like a past tense and describe a person instead. */
+const NOT_ACTIONS =
+  /^(?:accomplished|advanced|certified|dedicated|detailed|driven|experienced|licensed|motivated|qualified|related|skilled|varied)$/i;
+
+function opensWithAction(text: string): boolean {
+  const [first = ""] = text.match(/^[A-Za-z]+/) ?? [];
+  // "Rebuilt" and "Redesigned" are not in the list of verbs, but "built" is.
+  if (openingVerb(text) || openingVerb(text.replace(/^re/i, ""))) return true;
+  return /^[a-z]{2,}ed$/i.test(first) && !NOT_ACTIONS.test(first);
 }
 
-/** Canonical terms the job description mentions, as a set. */
-function jobTerms(jobDescription: string): Set<string> {
-  const keys = new Set<string>();
-  for (const term of extractTerms(jobDescription)) {
-    // Bare n-grams are mostly noise; lexicon phrases are trustworthy.
-    if (term.includes(" ") && !hasVariant(term)) continue;
-    const key = canonicalKey(term);
-    if (key) keys.add(key);
+/** "Prepared monthly accounts" becomes "I prepared monthly accounts." */
+function inFirstPerson(point: string): string {
+  const text = asSentence(tidy(point));
+  return opensWithAction(text) ? `I ${lowerFirst(text)}` : text;
+}
+
+/** The same, saying where. Text that is not a sentence is left as it is written. */
+function withPlace({ text, entry }: Fact, start: "At" | "at"): string {
+  const said = inFirstPerson(text);
+  const place = entry.organisation.trim();
+  if (!place) return said;
+  return said.startsWith("I ") ? `${start} ${place}, ${said}` : `${said.slice(0, -1)} (${place}).`;
+}
+
+function listOf(items: readonly string[]): string {
+  return items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** Best answer to the post first, then figures, then the order of the resume. */
+function rankFacts(entries: readonly Entry[], match: JobMatch | undefined): Fact[] {
+  const weight = new Map<string, number>();
+  for (const { importance, evidence } of match?.terms ?? []) {
+    for (const { childId } of evidence) {
+      if (childId) weight.set(childId, (weight.get(childId) ?? 0) + (importance === "required" ? 3 : 2));
+    }
   }
-  return keys;
+  let order = 0;
+  return entries
+    .flatMap((entry) =>
+      entry.points.map((point) => {
+        const text = tidy(toPlain(point.text));
+        const score = (weight.get(point.id) ?? 0) + (/\d/.test(text) ? 1 : 0);
+        return { id: point.id, text, entry, score, order: order++ };
+      }),
+    )
+    .filter((fact) => fact.text !== "")
+    .sort((a, b) => b.score - a.score || a.order - b.order);
 }
 
-function overlapScore(text: string, terms: Set<string>): number {
-  if (!terms.size) return 0;
-  let score = 0;
-  for (const term of extractTerms(text)) {
-    if (term.includes(" ") && !hasVariant(term)) continue;
-    if (terms.has(canonicalKey(term))) score++;
-  }
-  return score;
-}
-
-function hasDigit(text: string): boolean {
-  return /\d/.test(text);
-}
-
-function cleanBullet(text: string): string {
-  const trimmed = text.trim().replace(/\s+/g, " ");
-  if (!trimmed) return "";
-  const terminated = /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-  return terminated.charAt(0).toUpperCase() + terminated.slice(1);
+/** What the post asks for that the user lists as a skill, most wanted first. */
+function matchingSkills(resume: ResolvedResume, match: JobMatch | undefined): string[] {
+  const listed = new Set(
+    resume.sections.flatMap((section) =>
+      section.kind === "skills" ? section.items.flatMap((group) => group.skills.map(({ id }) => id)) : [],
+    ),
+  );
+  const wanted = (match?.terms ?? []).filter(({ evidence }) =>
+    evidence.some(({ childId }) => childId && listed.has(childId)),
+  );
+  const required = wanted.filter(({ importance }) => importance === "required");
+  return [...required, ...wanted.filter((term) => !required.includes(term))].map(({ label }) => label);
 }
 
 /**
- * Rank experience bullets against the posting.
- *
- * Overlap dominates; the digit bonus breaks near-ties in favour of concrete,
- * measurable claims. `order` makes the sort stable, so identical input always
- * produces identical output.
+ * Skills as they read inside a sentence. "Payroll" is an ordinary word there and
+ * "Docker" is a name. How the post and the resume write it tells them apart, and
+ * so does "Bank reconciliation", which would have two capitals as a name.
  */
-function rankBullets(doc: ResumeDocument, terms: Set<string>): ScoredBullet[] {
-  const scored: ScoredBullet[] = [];
-  let order = 0;
-
-  for (const entry of doc.experience) {
-    entry.bullets.forEach((bullet, bulletIndex) => {
-      const text = cleanBullet(bullet);
-      if (!text) return;
-      scored.push({
-        text,
-        source: {
-          section: "experience",
-          entryId: entry.id,
-          label: `${entry.company || entry.role || "Experience"}, bullet ${bulletIndex + 1}`,
-        },
-        score:
-          overlapScore(bullet, terms) + (hasDigit(bullet) ? DIGIT_BONUS : 0),
-        order: order++,
-      });
-    });
-  }
-
-  return scored.sort((a, b) => b.score - a.score || a.order - b.order);
+function inSentence(skills: readonly string[], resume: ResolvedResume): string {
+  const written = `${resume.target?.description ?? ""}\n${resumeText(resume)}`;
+  return listOf(
+    skills.slice(0, 6).map((skill) => {
+      const phrase = /^\p{Lu}[\p{Ll}-]+( \p{Ll}+)+$/u.test(skill);
+      return phrase || written.includes(lowerFirst(skill)) ? lowerFirst(skill) : skill;
+    }),
+  );
 }
 
-interface ScoredProject {
-  name: string;
-  bullet: string;
-  source: GeneratedSource;
-  score: number;
-  order: number;
+const NOUN_PHRASE = /^(?!(?:I|We|My)\b)((?:[\p{L}\p{N}/&-]+ ){1,5})(?:with|who)\b/u;
+const PREPOSITION = /\b(?:about|in|of|to|for|by|at|on)\b/i;
+
+/** "Accountant with seven years in audit" is not a sentence in a letter. */
+function introduce(summary: string): string {
+  const text = asSentence(tidy(summary));
+  const phrase = text.match(NOUN_PHRASE)?.[1];
+  if (!phrase || PREPOSITION.test(phrase)) return text;
+  const [first] = phrase.split(" ");
+  const acronym = first.length > 1 && first === first.toUpperCase();
+  const vowel = acronym ? /^[AEFHILMNORSX]/.test(first) : /^[aeiou]/i.test(first);
+  return `I am ${vowel ? "an" : "a"} ${acronym ? text : lowerFirst(text)}`;
 }
 
-function rankProjects(doc: ResumeDocument, terms: Set<string>): ScoredProject[] {
-  const scored: ScoredProject[] = [];
-  let order = 0;
-
-  for (const project of doc.projects) {
-    const text = cleanBullet(project.bullets[0] ?? project.description ?? "");
-    if (!project.name.trim() && !text) continue;
-    scored.push({
-      name: project.name || "a personal project",
-      bullet: text,
-      source: {
-        section: "projects",
-        entryId: project.id,
-        label: project.name || "Project",
-      },
-      score:
-        overlapScore(`${project.name} ${project.description ?? ""} ${project.bullets.join(" ")}`, terms) +
-        (hasDigit(project.bullets.join(" ")) ? DIGIT_BONUS : 0),
-      order: order++,
-    });
-  }
-
-  return scored.sort((a, b) => b.score - a.score || a.order - b.order);
+/** What the user is doing now, only when the resume says it is still going on. */
+function currently(resume: ResolvedResume): string {
+  const job = entriesWith(resume, new Set(["experience"])).find((entry) => entry.current);
+  const course = entriesWith(resume, new Set(["education"])).find((entry) => entry.current);
+  const describe = (entry: Entry, joint: string) =>
+    [tidy(toPlain(entry.title)), entry.organisation.trim()].filter(Boolean).join(joint);
+  if (job && toPlain(job.title).trim()) return `I am currently ${describe(job, " at ")}.`;
+  if (course && toPlain(course.title).trim()) return `I am studying for my ${describe(course, " at ")}.`;
+  return "";
 }
 
-/** Skill groups whose items overlap the posting, best first. */
-function rankSkillGroups(doc: ResumeDocument, terms: Set<string>) {
-  return doc.skills
-    .map((group, index) => ({
-      group,
-      index,
-      score: group.items.reduce(
-        (sum, item) => sum + (terms.has(canonicalize(normalizeTerm(item))) ? 1 : 0),
-        0,
-      ),
-    }))
-    .sort((a, b) => b.score - a.score || a.index - b.index);
-}
-
-function listSkills(items: string[], limit = 6): string {
-  const chosen = items.slice(0, limit);
-  if (chosen.length <= 1) return chosen.join("");
-  return `${chosen.slice(0, -1).join(", ")} and ${chosen[chosen.length - 1]}`;
-}
-
-/** First name of the recipient, falling back to a generic salutation. */
-function greetingName(recipientName: string | undefined, company: string): string {
-  const name = recipientName?.trim();
-  if (name) return name;
-  // A company addressee is honest; "To whom it may concern" is banned by checks.
-  return company ? `${company} hiring team` : "Hiring Manager";
-}
-
-/** Degree phrase for the student closing, e.g. "BSc Computer Science". */
-function degreePhrase(doc: ResumeDocument): string {
-  const education = doc.education.find((e) => e.degree || e.field || e.school);
-  if (!education) return "";
-  return [education.degree, education.field].filter(Boolean).join(" ") || education.school;
-}
-
-function currentRole(doc: ResumeDocument): string {
-  const current = doc.experience.find((e) => e.isCurrent) ?? doc.experience[0];
-  if (!current) return "";
-  return [current.role, current.company].filter(Boolean).join(" at ");
-}
-
-function joinParagraphs(parts: string[]): string {
-  return parts.filter(Boolean).join(" ").replace(/\s{2,}/g, " ").trim();
-}
+const join = (...parts: string[]) => parts.filter(Boolean).join(" ").slice(0, MAX_PARAGRAPH_LENGTH);
 
 /**
- * Build a cover letter from resume facts alone.
- *
- * Every sentence either names the company or role from the caller's input, or
- * quotes a resume bullet verbatim, so no claim in the output is unsupported.
+ * Draft a letter from the resume alone, with no AI. Achievements are the user's
+ * own words, so nothing in it needs a source other than the resume. The same
+ * input always gives the same letter. Undefined when there is nothing to tell.
  */
-export function generateCoverLetter(input: GenerateInput): GenerateResult {
-  const { document, jobDescription, jobTitle, company, tone, emphasis } = input;
+export function draftLetter(input: GenerateInput): LetterDraft | undefined {
+  const { resume, tone, emphasis, match } = input;
+  const company = tidy(input.company);
+  const role = tidy(input.jobTitle);
+  const seed = `${company}|${role}|${tone}`;
+  const names = { company: company || FALLBACK_COMPANY, role: role || FALLBACK_ROLE };
 
-  const hasExperience = document.experience.some(
-    (e) => e.role.trim() || e.company.trim() || e.bullets.some((b) => b.trim()),
+  const facts = rankFacts(entriesWith(resume, WORK), match);
+  const projectFacts = rankFacts(entriesWith(resume, new Set(["projects"])), match);
+  const [best] = facts.length ? facts : projectFacts;
+  if (!best) return undefined;
+
+  const opening = join(
+    sentence("opening", tone, seed, names),
+    sentence("highlight", tone, seed, { fact: withPlace(best, "at") }),
   );
-  const hasProjects = document.projects.some(
-    (p) => p.name.trim() || p.bullets.some((b) => b.trim()),
-  );
 
-  if (!hasExperience && !hasProjects) {
-    return {
-      ok: false,
-      reason: "Add at least one role or project to your resume first.",
-    };
+  const about: string[] = [];
+  const summary = resume.sections.find((section) => section.role === "summary" && section.kind === "text");
+  if (summary?.kind === "text") {
+    about.push(introduce(summary.items.map((item) => toPlain(item.text)).join(" ")));
+  }
+  const matching = matchingSkills(resume, match);
+  const group = resume.sections.find((section) => section.kind === "skills")?.items[0];
+  if (matching.length) {
+    about.push(sentence("matchingSkills", tone, seed, { skills: inSentence(matching, resume) }));
+  } else if (group && "skills" in group) {
+    const skills = inSentence(group.skills.map(({ text }) => text), resume);
+    about.push(sentence("skills", tone, seed, { skills }));
   }
 
-  const terms = jobTerms(jobDescription);
-  const general = terms.size === 0;
-  // Company and role are part of the seed, so a letter is stable per target but
-  // differs between targets.
-  const seed = `${company}\u0000${jobTitle}\u0000${tone}`;
-  const vars = { company: company.trim(), role: jobTitle.trim() };
-  const paragraphs: GeneratedParagraph[] = [];
+  const project = projectFacts.find((fact) => fact !== best);
+  const projectText =
+    project && (emphasis === "projects" || !facts.length)
+      ? sentence("project", tone, seed, {
+          project: tidy(toPlain(project.entry.title)) || "a project of my own",
+          fact: inFirstPerson(project.text),
+        })
+      : "";
+  const closing = join(currently(resume), sentence("closing", tone, seed));
 
-  const bullets = rankBullets(document, terms);
-  const projects = rankProjects(document, terms);
-
-  // ---- Opening ----
-  const openingParts: string[] = [];
-  const openingSources: GeneratedSource[] = [];
-  openingParts.push(fillSentence(rawSentence("opening", tone, seed), vars));
-
-  if (hasExperience && bullets.length) {
-    const best = bullets[0];
-    openingParts.push(
-      fillSentence(rawSentence("openingAchievement", tone, seed), {
-        ...vars,
-        bullet: best.text,
-        lowerBullet: lowerFirst(best.text),
-      }),
-    );
-    openingSources.push(best.source);
-  } else if (hasProjects && projects.length) {
-    const project = projects[0];
-    if (project.bullet) {
-      openingParts.push(
-        fillSentence(rawSentence("openingAchievement", tone, seed), {
-          ...vars,
-          bullet: `${project.name}: ${project.bullet}`,
-          lowerBullet: lowerFirst(project.bullet),
-        }),
-      );
-    } else {
-      openingParts.push(`I built ${project.name}, which is the closest example I have.`);
-    }
-    openingSources.push(project.source);
-  } else if (document.education.length) {
-    const degree = degreePhrase(document);
-    if (degree) {
-      openingParts.push(`I am completing ${degree}, which is the most relevant background I have.`);
-      openingSources.push({ section: "education", label: degree });
-    }
+  // Enough to fill a letter and no more: the resume itself has the rest.
+  const chosen: Fact[] = [];
+  const jobs = new Set<Entry>();
+  let words = wordCount([opening, ...about, projectText, closing].join(" "));
+  for (const fact of facts.filter((candidate) => candidate !== best)) {
+    if (chosen.length >= MAX_FACTS || (chosen.length >= 2 && words >= ENOUGH_WORDS)) break;
+    if (!jobs.has(fact.entry) && jobs.size >= MAX_JOBS) continue;
+    jobs.add(fact.entry);
+    chosen.push(fact);
+    words += wordCount(fact.text);
   }
+  chosen.sort((a, b) => a.order - b.order);
+  const evidence = [...new Set(chosen.map((fact) => fact.entry))].map((entry, i) => {
+    const [first, ...others] = chosen.filter((fact) => fact.entry === entry);
+    // The opening already said where.
+    const start = i === 0 && entry === best.entry ? inFirstPerson(first.text) : withPlace(first, "At");
+    return join(start, ...others.map((fact) => inFirstPerson(fact.text)));
+  });
+  if (evidence.length) evidence[0] = join(sentence("evidence", tone, seed), evidence[0]);
 
-  paragraphs.push({ text: joinParagraphs(openingParts), sources: openingSources });
-
-  // ---- Evidence ----
-  // Never reuse the opening's bullet, so the second paragraph always adds facts.
-  const openingSource = openingSources.find((s) => s.section === "experience");
-  const remaining = bullets.filter((b) => b.source.label !== openingSource?.label);
-
-  if (remaining.length) {
-    // Quote what remains rather than a fixed two. The ranking still decides the
-    // order; the cap only stops a very long resume from producing a letter
-    // nobody reads to the end.
-    const chosen = remaining.slice(0, 8);
-    paragraphs.push({
-      text: joinParagraphs([
-        fillSentence(rawSentence("evidenceLead", tone, seed), vars),
-        chosen.map((b) => b.text).join(" "),
-      ]),
-      sources: chosen.map((b) => b.source),
-    });
-  }
-
-
-
-  // ---- Fit ----
-  // The emphasis choice steers *this* paragraph: either a project or the skill
-  // group that overlaps the posting most.
-  const projectFit = emphasis === "projects" ? projects.find((p) => p.bullet) : undefined;
-
-  if (projectFit) {
-    paragraphs.push({
-      text: fillSentence(rawSentence("fitProjects", tone, seed), {
-        ...vars,
-        project: projectFit.name,
-        bullet: projectFit.bullet,
-        lowerBullet: lowerFirst(projectFit.bullet),
-      }),
-      sources: [projectFit.source],
-    });
-  } else {
-    const groups = rankSkillGroups(document, terms).filter((g) => g.group.items.length);
-    if (groups.length) {
-      const best = groups[0];
-      const skills = listSkills(best.group.items);
-      // The resume's own summary is quoted verbatim where it exists: it is the
-      // user's wording, so it adds substance without inventing anything.
-      const summary = document.summary.trim();
-      paragraphs.push({
-        text: joinParagraphs([
-          summary,
-          fillSentence(rawSentence("fitSkills", tone, seed), { ...vars, skills }),
-        ]),
-        sources: [
-          {
-            section: "skills",
-            entryId: best.group.id,
-            label: `${best.group.category || "Skills"}: ${skills}`,
-          },
-        ],
-      });
-    } else if (!hasExperience && document.education.length) {
-      const education = document.education[0];
-      const field = [education.field, education.degree].filter(Boolean).join(" ");
-      if (field) {
-        paragraphs.push({
-          text: fillSentence(rawSentence("fitCoursework", tone, seed), { ...vars, skills: field }),
-          sources: [{ section: "education", entryId: education.id, label: field }],
-        });
-      }
-    }
-  }
-  // ---- Closing ----
-  // The availability fact comes first so the letter ends on the call to action.
-  const closingParts: string[] = [];
-  if (hasExperience) {
-    const role = currentRole(document);
-    if (role) closingParts.push(`I am currently ${role}.`);
-  } else {
-    const degree = degreePhrase(document);
-    if (degree) closingParts.push(`I am completing ${degree} and can start at short notice.`);
-  }
-  closingParts.push(fillSentence(rawSentence("closing", tone, seed), vars));
-  paragraphs.push({ text: joinParagraphs(closingParts), sources: [] });
-
+  const addressee = tidy(input.recipient ?? "") || (company ? `${company} hiring team` : "Hiring Manager");
   return {
-    ok: true,
-    letter: {
-      greeting: greeting(greetingName(undefined, company), tone, seed),
-      subject: subjectLine(jobTitle, seed),
-      paragraphs,
-      signOff: signOff(tone),
-      general,
-    },
+    greeting: `Dear ${addressee},`,
+    subject: role ? `Application for ${role}` : "Job application",
+    paragraphs: [opening, ...evidence, projectText, join(...about), closing].filter(Boolean),
+    signOff: signOffFor(tone),
   };
 }
-
-/** Digits mentioned anywhere in the resume, for the unsupported-claims check. */
-export function resumeDigits(doc: ResumeDocument): Set<string> {
-  const matches = resumeToText(doc).match(/\d[\d.,]*/g) ?? [];
-  return new Set(matches.map((m) => m.replace(/[.,]$/, "")));
-}
-
-export { FALLBACK_COMPANY, FALLBACK_ROLE };

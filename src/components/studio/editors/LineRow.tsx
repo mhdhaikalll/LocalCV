@@ -15,11 +15,14 @@ import {
   IconIndentIncrease,
   IconPalette,
   IconPlus,
+  IconSparkles,
   IconTrash,
   IconWorldUpload,
 } from "@tabler/icons-react";
 import * as model from "@/lib/model";
 import type { RichText } from "@/lib/model";
+import { useAiOn } from "../ai/ai-store";
+import { improvePoint, PointAnswer } from "../ai/AiHelp";
 import { Advice } from "../suggest/Advice";
 import { startDragSort } from "../drag-sort";
 import {
@@ -87,6 +90,8 @@ export const LineRow = memo(function LineRow({
   const ownLevel = useResume((resume) => resume.design.points[id]?.level);
   const shownLevel = level === undefined ? undefined : (ownLevel ?? level);
   const label = `${noun} ${index + 1}`;
+  // A paragraph of a summary has its own button, and other paragraphs vary too much.
+  const canImprove = useAiOn() && level !== undefined && !hidden && !model.isBlank(text);
   const preview = model.toPlain(text).slice(0, 40) || label;
 
   const setHidden = (value: boolean) => {
@@ -145,6 +150,7 @@ export const LineRow = memo(function LineRow({
           onEscape={() => focusOn(`menu:${id}`)}
         />
         <Advice id={id} fallback={`menu:${id}`} />
+        <PointAnswer id={id} fallback={`menu:${id}`} />
       </div>
       <WordingMark reworded={reworded} />
       {hidden ? (
@@ -157,6 +163,18 @@ export const LineRow = memo(function LineRow({
         >
           Show
         </Button>
+      ) : null}
+      {canImprove ? (
+        <Tooltip label="Improve with AI" withArrow>
+          <ActionIcon
+            variant="subtle"
+            className="rl-ai-point"
+            aria-label={`Improve ${label} with AI`}
+            onClick={() => improvePoint(id)}
+          >
+            <IconSparkles size={16} />
+          </ActionIcon>
+        </Tooltip>
       ) : null}
       <Menu position="bottom-end" withinPortal width={230}>
         <Menu.Target>
@@ -171,6 +189,14 @@ export const LineRow = memo(function LineRow({
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
+          {canImprove ? (
+            <>
+              <Menu.Item leftSection={<IconSparkles size={16} />} onClick={() => improvePoint(id)}>
+                Improve with AI
+              </Menu.Item>
+              <Menu.Divider />
+            </>
+          ) : null}
           <Menu.Item leftSection={<IconArrowUp size={16} />} onClick={() => moveLine(ref, -1)}>
             Move up
           </Menu.Item>

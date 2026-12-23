@@ -11,78 +11,91 @@ export const SITE_URL = (
 export const SITE = {
   name: "ResumeLah",
   url: SITE_URL,
-  title: "ResumeLah — Free ATS-Friendly Resume Builder (Local-First)",
-  shortTitle: "ResumeLah — ATS Resume Builder",
+  title: "ResumeLah: free resume builder for IT, HR and accounting",
   description:
-    "Build an ATS-friendly resume free in your browser. Local-first, no account, no uploads. Get a deterministic ATS score, 12 parser-safe templates, and print-perfect PDF export.",
-  tagline: "Free, local-first, ATS-friendly resume builder",
+    "Build a resume in the order your field expects, tailor a copy to each job post and save a clean PDF. Free, with no account needed.",
   locale: "en_US",
   language: "en",
   github: "https://github.com/mhdhaikalll/LocalCV",
   author: "ResumeLah",
   keywords: [
-    "ATS resume builder",
     "free resume builder",
+    "resume builder Malaysia",
+    "tailor resume to job description",
+    "IT resume format",
+    "HR resume format",
+    "accounting resume format",
+    "resume job description match",
     "ATS-friendly resume",
     "resume builder no account",
-    "local-first resume builder",
-    "resume PDF export",
-    "ATS score checker",
-    "privacy-first resume builder",
-    "resume templates",
-    "offline resume builder",
+    "cover letter from resume",
+    "resume PDF",
   ],
 } as const;
 
 /** Core product facts reused by structured data and AI-answer content. */
 export const PRODUCT_FACTS = {
   price: "0",
-  priceCurrency: "USD",
+  priceCurrency: "MYR",
   operatingSystem: "Web browser",
   applicationCategory: "BusinessApplication",
-  templateCount: 12,
-  atsChecks: 40,
+  features: [
+    "Suggested section order for IT, HR and accounting resumes",
+    "A tailored copy for each job, based on one main resume",
+    "Comparison of a resume with a job post",
+    "Rule-based writing suggestions",
+    "12 adjustable resume templates",
+    "PDF with selectable text",
+    "Cover letter drafted from the resume",
+    "PDF and Word import, read in the browser",
+    "Saved in the browser, with no account",
+  ],
 } as const;
 
 export const FAQS: { question: string; answer: string }[] = [
   {
     question: "Is ResumeLah free to use?",
     answer:
-      "Yes. ResumeLah is completely free, with no account, subscription, or paywall. You can build, score, and export unlimited resumes.",
+      "Yes. There is no account, subscription, paywall or watermark, and no limit on how many resumes you make.",
   },
   {
-    question: "Does ResumeLah upload my resume or personal data?",
+    question: "Does ResumeLah upload my resume?",
     answer:
-      "No. ResumeLah is local-first: your resume is stored in your browser's localStorage and never sent to a server. PDF and DOCX import, ATS scoring, and PDF export all run client-side. The only exception is the optional AI assistant, which you must explicitly enable and consent to before any text is sent.",
+      "No. Your resume is saved in your browser, on your device. Importing, checking and saving a PDF happen there too. The one exception is the optional AI help, where a site offers it: it sends the text it needs, without your contact details, and only after you agree. Keeping everything here also means nobody else has a copy, so download a backup before you clear your browser or change computers.",
   },
   {
-    question: "What is an ATS score and how does ResumeLah calculate it?",
+    question: "What order should my resume sections be in?",
     answer:
-      "An Applicant Tracking System (ATS) score estimates how easily resume-parsing software can read your resume. ResumeLah computes a deterministic score from 40+ heuristic checks covering structure, contact details, section completeness, formatting safety, and keyword overlap with an optional job description. The same input always produces the same score.",
+      "It depends on your field and how far along you are. IT resumes usually put skills near the top and give projects their own section. HR resumes lead with experience, the number of employees supported and the systems used. Accounting resumes put professional qualifications such as ACCA, CPA or MIA high up. ResumeLah suggests an order for each, and you can change it.",
   },
   {
-    question: "Are ResumeLah templates ATS-safe?",
+    question: "How do I tailor my resume to a job?",
     answer:
-      "Yes. All templates use a single, linear reading order, semantic HTML, and real selectable text rather than images or tables, so parsers can extract your content reliably. Two optional templates add a profile photo for roles where a headshot is expected.",
+      "Make a tailored copy and paste the job post into it. ResumeLah lists what the post asks for and marks what your resume shows, hides or leaves out. You can reword a point, hide a section or change the order in that copy, and your main resume stays as it was.",
   },
   {
-    question: "Can I export my resume as a PDF?",
+    question: "What does the resume check measure?",
     answer:
-      "Yes. ResumeLah exports a pixel-accurate PDF through your browser's print pipeline. Text stays selectable and searchable, which is what ATS parsers need.",
+      "It looks at your contact details, how your points are written, the length, the dates, what your field looks for and, if you added one, the job post. The rules are fixed, so the same resume always gets the same score. It does not copy any employer's applicant tracking system (ATS), and a high score is not a promise of an interview.",
+  },
+  {
+    question: "Can applicant tracking systems read these resumes?",
+    answer:
+      "The PDF contains real, selectable text in reading order, which is what that software needs. One-column templates are the safest choice. Some older systems read two columns out of order, so ResumeLah marks the two-column templates.",
+  },
+  {
+    question: "Does ResumeLah use AI?",
+    answer:
+      "Only if you ask it to. The suggestions, the job comparison, the check and the cover letter draft come from written rules that run in your browser. Where the site offers AI help, you can also have a point, a summary or a letter reworded. You see what will be sent first, your name and contact details are left out, claims you never made are marked, and nothing changes until you accept it.",
+  },
+  {
+    question: "Can I import a resume I already have?",
+    answer:
+      "Yes, from a PDF, a Word file (.docx) or a ResumeLah backup. You see how the file was read, and can correct it, before anything is saved. Scanned pages have no text to read and cannot be imported.",
   },
   {
     question: "Does ResumeLah work offline?",
     answer:
-      "Once the page has loaded, editing, ATS scoring, and print-to-PDF work without a network connection because everything runs locally in your browser.",
-  },
-  {
-    question: "Can I import an existing resume?",
-    answer:
-      "Yes. You can import PDF, DOCX, or a ResumeLah JSON backup. Parsing happens entirely in your browser, and you review every imported section before it is saved.",
-  },
-  {
-    question: "Which is better for ATS: a two-column or single-column resume?",
-    answer:
-      "Single-column resumes are the safest choice for strict ATS parsers. ResumeLah marks single-column layouts as the default and keeps even its two-column templates in a linear reading order so text is extracted in the correct sequence.",
+      "Once the editor is open, writing, checking and saving a PDF work without a connection. You need one to open the page in the first place.",
   },
 ];

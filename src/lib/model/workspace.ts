@@ -62,6 +62,17 @@ export function createWorkspace(): Workspace {
   return { version: 2, profile, resumes: [base], activeResumeId: base.id };
 }
 
+/** Nothing typed or imported yet. */
+export function isBlankWorkspace({ profile, resumes }: Workspace): boolean {
+  const { photo, ...contact } = profile.contact;
+  return (
+    resumes.length === 1 &&
+    !photo &&
+    Object.values(contact).every((value) => value.trim() === "") &&
+    profile.sections.every((section) => section.items.length === 0)
+  );
+}
+
 /** Things inside an item that have their own id: points and skills. */
 export function childrenOf(item: SectionItem): { id: string }[] {
   if ("points" in item) return item.points;

@@ -1,310 +1,169 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyDocument, type ResumeDocument } from "@/lib/schema";
-import { resumeToText } from "@/lib/ats/scoring";
-import { generateCoverLetter, type GenerateInput } from "@/lib/cover-letter/generate";
-import { allTemplates, hashSeed, variantIndex } from "@/lib/cover-letter/sentences";
+import { buildExample, buildTailoredExample, EXAMPLES } from "@/lib/examples";
+import {
+  createWorkspace,
+  fromPlain,
+  getResume,
+  resolveResume,
+  toPlain,
+  type DisciplineId,
+  type ResolvedResume,
+  type Workspace,
+} from "@/lib/model";
+import { COVER_LETTER_TONES, createEmptyCoverLetter } from "@/lib/schema/cover-letter";
+import { readJob } from "@/lib/suggestions";
+import { checkLetter, draftLetter, findSources, unsupportedNumbers, wordCount, type GenerateInput } from ".";
+import { allSentences } from "./sentences";
 
-function completeResume(): ResumeDocument {
-  const doc = createEmptyDocument();
-  doc.contact = {
-    name: "Priya Raman",
-    email: "priya.raman@example.com",
-    phone: "+60 12-345 6789",
-    location: "Kuala Lumpur, Malaysia",
-  };
-  doc.summary = "Backend engineer with four years building payment systems.";
-  doc.experience = [
-    {
-      id: "exp-payharbour",
-      role: "Backend Engineer",
-      company: "PayHarbour",
-      isCurrent: true,
-      bullets: [
-        "Migrated settlement jobs to a queue, cutting failed payouts by 38%.",
-        "Owned the Postgres schema for merchant balances.",
-      ],
-    },
-    {
-      id: "exp-kopi",
-      role: "Junior Developer",
-      company: "Kopi Digital",
-      isCurrent: false,
-      bullets: [
-        "Built the order service in Go and reduced checkout latency from 900ms to 240ms.",
-        "Wrote the integration tests for the payment gateway.",
-      ],
-    },
-  ];
-  doc.education = [
-    {
-      id: "edu-um",
-      school: "Universiti Malaya",
-      degree: "BSc",
-      field: "Computer Science",
-      isCurrent: false,
-      bullets: [],
-    },
-  ];
-  doc.projects = [
-    {
-      id: "proj-ledger",
-      name: "Ledger",
-      bullets: ["A double-entry ledger in Go with 1,200 monthly active users."],
-    },
-  ];
-  doc.skills = [
-    { id: "skill-lang", category: "Languages", items: ["Go", "SQL", "TypeScript"] },
-    { id: "skill-infra", category: "Infrastructure", items: ["Docker", "Kubernetes"] },
-  ];
-  return doc;
-}
+const FIELDS = Object.keys(EXAMPLES) as DisciplineId[];
 
-const JD =
-  "We are hiring a Senior Backend Engineer to build Go services on Kubernetes with Postgres.";
-
-function input(overrides: Partial<GenerateInput> = {}): GenerateInput {
+function inputFor(workspace: Workspace, extra: Partial<GenerateInput> = {}): GenerateInput {
+  const resume = resolveResume(workspace.profile, getResume(workspace, workspace.activeResumeId)!);
   return {
-    document: completeResume(),
-    jobDescription: JD,
-    jobTitle: "Senior Backend Engineer",
-    company: "Northwind Labs",
+    resume,
+    jobTitle: resume.target?.jobTitle ?? "",
+    company: resume.target?.company ?? "",
     tone: "direct",
     emphasis: "experience",
-    ...overrides,
+    match: readJob(workspace.profile, resume)?.match,
+    ...extra,
   };
 }
+const draft = (input: GenerateInput) => draftLetter(input)!;
+const textOf = (input: GenerateInput) => draft(input).paragraphs.join("\n");
+const pointsOf = (resume: ResolvedResume) =>
+  resume.sections.flatMap((section) =>
+    section.kind === "entries" ? section.items.flatMap((entry) => entry.points.map((p) => toPlain(p.text))) : [],
+  );
 
-function paragraphsOf(result: ReturnType<typeof generateCoverLetter>): string[] {
-  if (!result.ok) throw new Error(`generation refused: ${result.reason}`);
-  return result.letter.paragraphs.map((p) => p.text);
-}
+describe("a drafted letter", () => {
+  it.each(FIELDS.flatMap((field) => COVER_LETTER_TONES.map((tone) => [field, tone] as const)))(
+    "for %s, %s, says nothing it should not",
+    (field, tone) => {
+      const input = inputFor(buildTailoredExample(field), { tone });
+      const letter = { ...createEmptyCoverLetter(), ...draft(input) };
+      const failed = checkLetter(letter, input.resume, input).filter((check) => !check.passed);
+      // It may be short: why someone wants the job is theirs to add.
+      expect(failed.map(({ id }) => id).filter((id) => id !== "length")).toEqual([]);
+      const words = wordCount(letter.paragraphs.join(" "));
+      expect(words).toBeGreaterThan(130);
+      expect(words).toBeLessThan(300);
+      expect(unsupportedNumbers(letter, input.resume, `${input.company} ${input.jobTitle}`)).toEqual([]);
+    },
+  );
 
-function allText(result: ReturnType<typeof generateCoverLetter>): string {
-  if (!result.ok) throw new Error(`generation refused: ${result.reason}`);
-  return [
-    result.letter.greeting,
-    result.letter.subject,
-    ...result.letter.paragraphs.map((p) => p.text),
-  ].join("\n");
-}
-
-describe("generateCoverLetter", () => {
-  it("produces four paragraphs for a complete resume", () => {
-    const result = generateCoverLetter(input());
-    expect(result.ok).toBe(true);
-    expect(paragraphsOf(result)).toHaveLength(4);
+  it("is the same every time", () => {
+    const input = inputFor(buildTailoredExample("it"));
+    expect(draftLetter(input)).toEqual(draftLetter(input));
   });
 
-  it("is deterministic for identical input", () => {
-    expect(generateCoverLetter(input())).toEqual(generateCoverLetter(input()));
+  it("opens with the point that best answers the post", () => {
+    const [opening] = draft(inputFor(buildTailoredExample("accounting"))).paragraphs;
+    expect(opening).toMatch(/Assistant Finance Manager .* Contoh Foods/);
+    expect(opening).toMatch(/month-end close|consolidation/);
   });
 
-  it("is deterministic across tones", () => {
-    for (const tone of ["direct", "warm", "formal"] as const) {
-      const a = generateCoverLetter(input({ tone }));
-      const b = generateCoverLetter(input({ tone }));
-      expect(b, tone).toEqual(a);
+  it("uses the user's own words, once each", () => {
+    const input = inputFor(buildTailoredExample("hr"));
+    const text = textOf(input).toLowerCase();
+    const quoted = pointsOf(input.resume).filter((point) => text.includes(point.toLowerCase().replace(/\.$/, "")));
+    expect(quoted.length).toBeGreaterThanOrEqual(3);
+    for (const point of quoted) {
+      expect(text.split(point.toLowerCase().replace(/\.$/, "")).length - 1, point).toBe(1);
     }
   });
 
-  it("names the company in the first paragraph for every tone", () => {
-    for (const tone of ["direct", "warm", "formal"] as const) {
-      const first = paragraphsOf(generateCoverLetter(input({ tone })))[0];
-      expect(first.toLowerCase(), tone).toContain("northwind labs");
+  it("only says the post asks for skills that it does ask for", () => {
+    const workspace = buildTailoredExample("it");
+    const text = textOf(inputFor(workspace));
+    expect(text).toContain("TypeScript");
+    expect(text).not.toContain("PHP");
+    // The post wants it and the resume does not have it.
+    expect(text).not.toContain("Kubernetes");
+  });
+
+  it("writes skills in lower case unless they are names", () => {
+    const text = textOf(inputFor(buildExample("accounting")));
+    expect(text).toContain("month-end close, consolidation, bank reconciliation");
+    expect(textOf(inputFor(buildExample("it")))).toContain("TypeScript, PHP, Go and SQL");
+  });
+
+  it("says nothing about a post when there is none", () => {
+    const text = textOf(inputFor(buildExample("it"), { jobTitle: "Engineer", company: "Contoh" }));
+    expect(text).not.toMatch(/\bpost\b|requirement|calls for/i);
+  });
+
+  it("claims a current job only when there is one", () => {
+    const workspace = buildExample("hr");
+    expect(textOf(inputFor(workspace))).toContain("I am currently Senior HR Executive at Kilang Maju.");
+    for (const section of workspace.profile.sections) {
+      if (section.kind === "entries") for (const entry of section.items) entry.current = false;
     }
+    expect(textOf(inputFor(workspace))).not.toContain("currently");
   });
 
-  it("names the role in the first paragraph", () => {
-    const first = paragraphsOf(generateCoverLetter(input()))[0];
-    expect(first).toContain("Senior Backend Engineer");
+  it("leads with a project for someone without a job yet", () => {
+    const workspace = buildExample("it", "entry");
+    for (const section of workspace.profile.sections) if (section.role === "experience") section.items = [];
+    expect(draft(inputFor(workspace)).paragraphs[0]).toContain("OpenAPI");
   });
 
-  it("references only real entry ids in its sources", () => {
-    const doc = completeResume();
-    const valid = new Set([
-      ...doc.experience.map((e) => e.id),
-      ...doc.education.map((e) => e.id),
-      ...doc.projects.map((p) => p.id),
-      ...doc.skills.map((s) => s.id),
-    ]);
-
-    const result = generateCoverLetter(input({ document: doc }));
-    if (!result.ok) throw new Error("refused");
-
-    const sources = result.letter.paragraphs.flatMap((p) => p.sources);
-    expect(sources.length).toBeGreaterThan(0);
-    for (const source of sources) {
-      if (source.entryId === undefined) continue;
-      expect(valid.has(source.entryId), source.label).toBe(true);
-    }
+  it("adds a project when asked to", () => {
+    expect(textOf(inputFor(buildExample("it"), { emphasis: "projects" }))).toContain("Solat Times API");
   });
 
-  it("never invents a number", () => {
-    const doc = completeResume();
-    const known = new Set(
-      (resumeToText(doc).match(/\d[\d.,]*/g) ?? []).map((n) => n.replace(/[.,]$/, "")),
-    );
-
-    for (const tone of ["direct", "warm", "formal"] as const) {
-      for (const emphasis of ["experience", "projects", "skills"] as const) {
-        const text = allText(generateCoverLetter(input({ tone, emphasis })));
-        const mentioned = text.match(/\d[\d.,]*/g) ?? [];
-        for (const number of mentioned) {
-          expect(
-            known.has(number.replace(/[.,]$/, "")),
-            `${number} in ${tone}/${emphasis}`,
-          ).toBe(true);
-        }
-      }
-    }
+  it("has nothing to write from an empty resume", () => {
+    expect(draftLetter(inputFor(createWorkspace()))).toBeUndefined();
   });
 
-  it("quotes the highest-ranked bullet, ranking overlap above a plain metric", () => {
-    const paragraphs = paragraphsOf(generateCoverLetter(input()));
-    // The Go/latency bullet overlaps the posting ("Go"), so it outranks the
-    // 38% bullet, which matches nothing in the description.
-    expect(paragraphs[0]).toContain("checkout latency");
+  it("reads well without a company, a role or a name", () => {
+    const { greeting, subject, paragraphs } = draft(inputFor(buildExample("accounting")));
+    expect(greeting).toBe("Dear Hiring Manager,");
+    expect(subject).toBe("Job application");
+    expect(paragraphs.join(" ")).not.toMatch(/undefined|\{|\}| {2}/);
+    expect(draft(inputFor(buildExample("it"), { recipient: "Ms Chen" })).greeting).toBe("Dear Ms Chen,");
   });
 
-  it("prefers a metric when overlap is equal", () => {
-    const doc = completeResume();
-    doc.experience = [
-      {
-        id: "exp-tie",
-        role: "Engineer",
-        company: "Tie Co",
-        isCurrent: true,
-        bullets: ["Maintained internal documentation for the team.", "Maintained the release pipeline."],
-      },
-      {
-        id: "exp-metric",
-        role: "Engineer",
-        company: "Metric Co",
-        isCurrent: false,
-        bullets: ["Maintained three services and cut build time by 45%."],
-      },
-    ];
-
-    const text = paragraphsOf(
-      generateCoverLetter(input({ document: doc, jobDescription: "" })),
-    )[0];
-
-    expect(text).toContain("45%");
-  });
-
-  it("never uses the same bullet twice", () => {
-    const paragraphs = paragraphsOf(generateCoverLetter(input()));
-    const quoted = paragraphs.slice(0, 2).join(" ");
-    const occurrences = quoted.split("Owned the Postgres schema").length - 1;
-
-    expect(occurrences).toBeLessThanOrEqual(1);
-    expect(paragraphs[1]).not.toContain("checkout latency");
-  });
-
-  it("uses the lexically matching skills group for the fit paragraph", () => {
-    const fit = paragraphsOf(generateCoverLetter(input()))[2];
-    expect(fit).toContain("Go");
-    expect(fit).not.toContain("Docker");
-  });
-
-  it("switches to the student layout with no experience", () => {
-    const doc = completeResume();
-    doc.experience = [];
-    const result = generateCoverLetter(input({ document: doc }));
-
-    if (!result.ok) throw new Error("refused");
-    const sources = result.letter.paragraphs.flatMap((p) => p.sources);
-    expect(sources.some((s) => s.section === "experience")).toBe(false);
-    expect(paragraphsOf(result)[0]).toContain("Northwind Labs");
-  });
-
-  it("refuses when there is neither experience nor a project", () => {
-    const doc = createEmptyDocument();
-    const result = generateCoverLetter(input({ document: doc }));
-
-    expect(result.ok).toBe(false);
-    if (result.ok) return;
-    expect(result.reason).toMatch(/role or project/i);
-  });
-
-  it("skips the fit paragraph when there are no skills", () => {
-    const doc = completeResume();
-    doc.skills = [];
-    const paragraphs = paragraphsOf(generateCoverLetter(input({ document: doc })));
-
-    // Opening, evidence, closing: no invented fit paragraph.
-    expect(paragraphs).toHaveLength(3);
-  });
-
-  it("produces a general letter for a stop-word-only description", () => {
-    const result = generateCoverLetter(
-      input({ jobDescription: "It is what it is, and that is that." }),
-    );
-
-    if (!result.ok) throw new Error("refused");
-    expect(result.letter.general).toBe(true);
-    expect(result.letter.paragraphs.length).toBeGreaterThanOrEqual(3);
-    for (const paragraph of result.letter.paragraphs) {
-      expect(paragraph.text.trim().length).toBeGreaterThan(0);
-    }
-  });
-
-  it("flags a real job description as non-general", () => {
-    const result = generateCoverLetter(input());
-    if (!result.ok) throw new Error("refused");
-    expect(result.letter.general).toBe(false);
-  });
-
-  it("still generates when the job description is empty", () => {
-    const result = generateCoverLetter(input({ jobDescription: "" }));
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.letter.general).toBe(true);
-  });
-
-  it("honours the projects emphasis", () => {
-    const paragraphs = paragraphsOf(generateCoverLetter(input({ emphasis: "projects" })));
-    expect(paragraphs.join(" ")).toContain("Ledger");
-  });
-
-  it("falls back to a generic target rather than inventing a company", () => {
-    const result = generateCoverLetter(input({ company: "", jobTitle: "" }));
-    if (!result.ok) throw new Error("refused");
-    const first = result.letter.paragraphs[0].text;
-    expect(first.trim().length).toBeGreaterThan(0);
-    expect(first).not.toMatch(/undefined/);
+  it("turns points and summaries into sentences without changing what they say", () => {
+    const workspace = buildExample("general");
+    const [summary] = workspace.profile.sections.filter((section) => section.kind === "text");
+    const [jobs] = workspace.profile.sections.filter((section) => section.role === "experience");
+    if (jobs.kind !== "entries") throw new Error("not entries");
+    const say = (text: string, intro?: string) => {
+      if (intro) summary.items = [{ id: "s", text: fromPlain(intro) }];
+      jobs.items = [{ ...jobs.items[0], points: [{ id: "p", text: fromPlain(text), level: 0, tags: [] }] }];
+      return textOf(inputFor(workspace));
+    };
+    expect(say("Rebuilt the {tracker}")).toContain("at Selatan Logistik, I rebuilt the {tracker}.");
+    expect(say("Experienced in planning routes")).toContain("Experienced in planning routes (Selatan Logistik).");
+    expect(say("Ran it", "HR executive with six years in retail.")).toContain("I am an HR executive with six years");
+    expect(say("Ran it", "Accountant who closes on time")).toContain("I am an accountant who closes on time.");
+    expect(say("Ran it", "Passionate about people with stories.")).toContain("Passionate about people");
+    expect(say("Ran it", "I plan routes with care.")).toContain("I plan routes with care.");
   });
 });
 
-describe("sentence banks", () => {
-  it("contains no em dashes", () => {
-    for (const template of allTemplates()) {
-      expect(template, template).not.toContain("—");
-      expect(template, template).not.toContain("–");
+describe("where a paragraph comes from", () => {
+  it("names the points it quotes, also after editing around them", () => {
+    const input = inputFor(buildTailoredExample("accounting"));
+    const [opening] = draft(input).paragraphs;
+    const [source] = findSources(`Edited. ${opening}`, input.resume);
+    expect(source).toMatchObject({ label: expect.stringMatching(/^Teratai Holdings, point \d$/) });
+    expect(findSources("I like spreadsheets.", input.resume)).toEqual([]);
+  });
+});
+
+describe("the sentences", () => {
+  it("claim nothing the resume may not back up", () => {
+    for (const { text } of allSentences()) {
+      expect(text).not.toMatch(/[—–]/);
+      expect(text).not.toMatch(/years|every (?:day|week)|daily|short notice|start soon|stack|shipped|I am writing to/i);
     }
   });
 
-  it("contains no rejected filler openings", () => {
-    for (const template of allTemplates()) {
-      expect(template.toLowerCase()).not.toContain("i am writing to apply");
-      expect(template.toLowerCase()).not.toContain("i am writing to express my interest");
+  it("name the role and the company in every opening", () => {
+    for (const { slot, text } of allSentences()) {
+      if (slot === "opening") expect(text).toMatch(/\{role\}.*\{company\}|\{company\}.*\{role\}/);
     }
-  });
-
-  it("names the company in every opening variant", () => {
-    const openings = allTemplates().filter((t) => t.includes("{company}"));
-    expect(openings.length).toBeGreaterThan(10);
-  });
-
-  it("selects stably for a given seed", () => {
-    expect(variantIndex("opening", "acme-role")).toBe(variantIndex("opening", "acme-role"));
-    expect(variantIndex("opening", "acme-role")).not.toBe(
-      variantIndex("closing", "acme-role"),
-    );
-  });
-
-  it("hashes the same string to the same number", () => {
-    expect(hashSeed("Northwind Labs")).toBe(hashSeed("Northwind Labs"));
-    expect(hashSeed("a")).not.toBe(hashSeed("b"));
   });
 });

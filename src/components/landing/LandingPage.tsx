@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Accordion,
@@ -14,7 +14,6 @@ import {
   Divider,
   Drawer,
   Group,
-  Progress,
   RingProgress,
   SegmentedControl,
   SimpleGrid,
@@ -23,85 +22,95 @@ import {
   Title,
   Tooltip,
   UnstyledButton,
+  VisuallyHidden,
 } from "@mantine/core";
-import { useDisclosure, useMediaQuery } from "@mantine/hooks";
+import { useDisclosure } from "@mantine/hooks";
 import {
   IconArrowRight,
   IconBrandGithub,
   IconCheck,
   IconFileTypePdf,
-  IconGauge,
   IconLock,
-  IconPencil,
+  IconListDetails,
+  IconTargetArrow,
   IconTemplate,
   IconWifiOff,
+  IconX,
 } from "@tabler/icons-react";
 import { ResumeFrame } from "./ResumeFrame";
 import { LogoMark } from "@/components/brand/Logo";
-import {
-  buildSampleDocument,
-  buildSampleSettings,
-  isPhotoTemplate,
-  PLACEHOLDER_PHOTO,
-  SAMPLE_JOB_POSTING,
-  SAMPLE_PALETTES,
-  SAMPLE_TEMPLATES,
-  withPhoto,
-} from "./sample";
-import { computeAtsScore } from "@/lib/ats/scoring";
-import { TEMPLATE_REGISTRY } from "@/lib/templates/registry";
-import { SITE, FAQS } from "@/lib/seo/site";
-import type { TemplateId } from "@/lib/schema";
+import { examplePage, exampleCheck, PALETTES } from "./example-page";
+import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { EXAMPLES } from "@/lib/examples";
+import type { TermStatus } from "@/lib/matching";
+import type { DisciplineId } from "@/lib/model";
+import { TEMPLATE_LIST, TEMPLATE_SPECS } from "@/lib/render";
+import type { TemplateId } from "@/lib/schema/settings";
+import { FAQS, SITE } from "@/lib/seo/site";
+
+const FIELDS: { value: DisciplineId; label: string }[] = [
+  { value: "it", label: "IT" },
+  { value: "hr", label: "HR" },
+  { value: "accounting", label: "Accounting" },
+  { value: "general", label: "General" },
+];
 
 const NAV_LINKS = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#templates", label: "Templates" },
-  { href: "#ats", label: "ATS score" },
+  { href: "#job-match", label: "Job match" },
   { href: "#faq", label: "FAQ" },
 ];
 
 const STEPS = [
   {
-    icon: IconPencil,
-    title: "Write the content",
-    body: "Fill in the sections that matter, in the order you want them read. The preview updates as you type, and your work saves in this browser.",
+    icon: IconListDetails,
+    title: "Start in your field's order",
+    body: "IT, HR and accounting resumes put different things first. Pick yours and the sections are set out for it. Move, rename or hide any of them.",
   },
   {
-    icon: IconGauge,
-    title: "Check how it reads",
-    body: "Run the built-in ATS checks, then paste a job post to see which required terms your resume already covers and which are missing.",
+    icon: IconTargetArrow,
+    title: "Tailor a copy for each job",
+    body: "Paste the job post and see what it asks for that your resume shows, hides or leaves out. Reword one point for one job, and your main resume stays as it was.",
   },
   {
     icon: IconFileTypePdf,
-    title: "Export and send",
-    body: "Print to PDF with selectable text, or keep a JSON backup you can import later. No watermark, no forced sign-up screen.",
+    title: "Save the PDF",
+    body: "The text can be selected and searched, so software can read it too. Draft a cover letter from the same points, with no watermark on either.",
   },
 ];
 
 const PRIVACY_POINTS = [
   {
     icon: IconLock,
-    title: "No uploads",
-    body: "Editing, scoring, import, and export run in your browser. Your resume is stored in local storage on this device.",
+    title: "Nothing is uploaded",
+    body: "Editing, checking, importing and exporting all happen in your browser, and your resume is saved there. Only the optional AI help sends text, after you have seen it and agreed.",
   },
   {
     icon: IconWifiOff,
-    title: "Works offline",
-    body: "After the page loads, you can keep editing without a connection. Nothing waits on a server round trip.",
+    title: "Works without a connection",
+    body: "Once the editor is open you can keep writing, checking and saving PDFs offline.",
   },
   {
     icon: IconFileTypePdf,
     title: "You keep the file",
-    body: "PDFs are generated locally through your browser's print pipeline, so the text stays searchable and machine-readable.",
+    body: "Download a backup of everything whenever you like. Do it before you clear your browser or change computers.",
   },
 ];
 
 const STATS = [
-  { value: String(TEMPLATE_REGISTRY.length), label: "ATS-safe templates" },
-  { value: "40+", label: "Deterministic ATS checks" },
+  { value: "3", label: "Fields with their own order: IT, HR and accounting" },
+  { value: String(TEMPLATE_LIST.length), label: "Templates, all adjustable" },
   { value: "0", label: "Files uploaded to a server" },
-  { value: "$0", label: "No paywall, no watermark" },
+  { value: "RM0", label: "No paywall, no watermark" },
 ];
+
+const TERM_LABELS: Record<TermStatus, string> = {
+  shown: "Shown",
+  alternative: "Covered by something similar",
+  hidden: "Hidden on this resume",
+  missing: "Not found",
+};
 
 function scoreColor(score: number): string {
   if (score >= 75) return "green";
@@ -110,27 +119,23 @@ function scoreColor(score: number): string {
 }
 
 export function LandingPage() {
-  const [sample] = useState(buildSampleDocument);
-  const [heroTemplate, setHeroTemplate] = useState<TemplateId>("classic");
-  const [heroPalette, setHeroPalette] = useState(0);
-  const [template, setTemplate] = useState<TemplateId>("classic");
-  const [jobPost, setJobPost] = useState("");
-  const [useJobPost, setUseJobPost] = useState(false);
-  const isMobile = useMediaQuery("(max-width: 48em)");
+  const [field, setField] = useState<DisciplineId>("it");
+  const [palette, setPalette] = useState(0);
+  const [template, setTemplate] = useState<TemplateId>("modern");
+  const [demoField, setDemoField] = useState<DisciplineId>("accounting");
+  /** Null while it is still the example's own post. */
+  const [editedPost, setEditedPost] = useState<string | null>(null);
   const [menuOpened, menu] = useDisclosure(false);
 
-  const photoSample = useMemo(() => withPhoto(sample, PLACEHOLDER_PHOTO), [sample]);
-  const heroSettings = useMemo(
-    () => buildSampleSettings(heroTemplate, heroPalette),
-    [heroTemplate, heroPalette],
-  );
-  const templateSettings = useMemo(() => buildSampleSettings(template, 0), [template]);
+  const hero = useMemo(() => examplePage(field, "classic", palette), [field, palette]);
+  const sheet = useMemo(() => examplePage(field, template), [field, template]);
+  const spec = TEMPLATE_SPECS[template];
 
-  const ats = useMemo(
-    () => computeAtsScore(sample, buildSampleSettings("classic", 0), useJobPost ? jobPost : ""),
-    [sample, useJobPost, jobPost],
-  );
-
+  const { jobPost } = EXAMPLES[demoField];
+  const post = editedPost ?? jobPost.description;
+  const shownPost = useDeferredValue(post);
+  const { score, terms } = useMemo(() => exampleCheck(demoField, shownPost), [demoField, shownPost]);
+  const covered = terms.filter(({ status }) => status === "shown" || status === "alternative").length;
 
   return (
     <Box className="landing-root" id="top">
@@ -245,12 +250,12 @@ export function LandingPage() {
                   Open source resume builder
                 </span>
                 <Title order={1} className="landing-title">
-                  A resume that reads cleanly to{" "}
-                  <span className="landing-highlight">people and to software.</span>
+                  A resume built for{" "}
+                  <span className="landing-highlight">your field and this job.</span>
                 </Title>
                 <Text className="landing-lede">
-                  Write it in your browser, check it against real ATS checks, and export a
-                  PDF. No account, no uploads, and nothing to unsubscribe from.
+                  Start in the order your field expects, tailor a copy to each job post, and
+                  save a clean PDF. It runs in your browser, with no account.
                 </Text>
                 <Group gap="sm">
                   <Button
@@ -259,7 +264,7 @@ export function LandingPage() {
                     size="lg"
                     rightSection={<IconArrowRight size={18} />}
                   >
-                    Start building
+                    Start your resume
                   </Button>
                   <Button component="a" href="#templates" size="lg" variant="default">
                     Browse templates
@@ -287,20 +292,20 @@ export function LandingPage() {
                         <span />
                       </span>
                       <Text size="xs" fw={600} className="preview-toolbar-label">
-                        Live preview
+                        {DISCIPLINE_PACKS[field].label}
                       </Text>
                     </Group>
                     <Group gap={6} wrap="nowrap">
-                      {SAMPLE_PALETTES.map((palette, index) => (
+                      {PALETTES.map((item, index) => (
                         <UnstyledButton
-                          key={palette.name}
-                          onClick={() => setHeroPalette(index)}
-                          aria-label={`${palette.name} accent color`}
-                          aria-pressed={heroPalette === index}
+                          key={item.name}
+                          onClick={() => setPalette(index)}
+                          aria-label={`${item.name} colour`}
+                          aria-pressed={palette === index}
                           className="palette-button"
-                          data-active={heroPalette === index || undefined}
+                          data-active={palette === index || undefined}
                         >
-                          <ColorSwatch color={palette.accent} size={18} />
+                          <ColorSwatch color={item.accent} size={18} />
                         </UnstyledButton>
                       ))}
                     </Group>
@@ -308,11 +313,8 @@ export function LandingPage() {
 
                   <Box className="preview-stage">
                     <ResumeFrame
-                      document={photoSample}
-                      settings={heroSettings}
-                      ariaLabel={`Resume preview using the ${
-                        SAMPLE_TEMPLATES.find((t) => t.id === heroTemplate)?.label
-                      } template`}
+                      page={hero}
+                      ariaLabel={`Example ${DISCIPLINE_PACKS[field].label} resume`}
                     />
                   </Box>
 
@@ -321,17 +323,16 @@ export function LandingPage() {
                       <SegmentedControl
                         size="xs"
                         fullWidth
-                        value={heroTemplate}
-                        onChange={(value) => setHeroTemplate(value as TemplateId)}
-                        data={SAMPLE_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
-                        aria-label="Preview template"
+                        value={field}
+                        onChange={(value) => setField(value as DisciplineId)}
+                        data={FIELDS}
+                        aria-label="Field"
                       />
                     </Box>
                   </Box>
                 </Box>
                 <Text size="xs" c="dimmed" ta="center" mt={10} className="hero-caption">
-                  A real template rendered at page size. Switch layouts or accent color to
-                  compare.
+                  {hero.resolved.sections.map(({ title }) => title).join(", ")}
                 </Text>
               </Box>
             </SimpleGrid>
@@ -356,13 +357,13 @@ export function LandingPage() {
         <Box component="section" id="how-it-works" className="landing-section">
           <Container size="lg" py={{ base: 64, md: 96 }}>
             <Stack gap={12} maw={560}>
-              <Text className="landing-eyebrow">Three passes</Text>
+              <Text className="landing-eyebrow">How it works</Text>
               <Title order={2} className="landing-h2">
-                Write it once. Check it properly. Send it.
+                Write it once. Fit it to each job. Send it.
               </Title>
               <Text c="dimmed">
-                Most resume tools stop at formatting. The part that decides whether you get a
-                call is whether the document can be read and whether it matches the role.
+                Sending the same resume everywhere is easy to spot. Rewriting it every time is
+                slow. Keep one main resume and change only what each job needs.
               </Text>
             </Stack>
 
@@ -398,17 +399,16 @@ export function LandingPage() {
               </Title>
               <Stack gap="md">
                 <Text size="sm" c="dimmed">
-                  ResumeLah is a free resume builder that runs in your browser. It uses twelve
-                  parser-safe templates, scores your resume against a fixed set of ATS
-                  checks, and exports a PDF with selectable text. There is no account, no
-                  subscription, and no upload; your resume is stored in local storage on the
-                  device you use.
+                  ResumeLah is a free resume builder that runs in your browser. It orders your
+                  resume for your field, compares it with a job post, suggests what to fix, and
+                  saves a PDF with selectable text. There is no account, no subscription and no
+                  upload. Your resume is stored in the browser you write it in.
                 </Text>
                 <Group gap={24} wrap="wrap">
                   {[
                     "Costs nothing",
                     "No account required",
-                    "Core features work offline",
+                    "Works offline once open",
                   ].map((fact) => (
                     <Group key={fact} gap={6} wrap="nowrap">
                       <IconCheck size={14} className="landing-check" />
@@ -429,18 +429,17 @@ export function LandingPage() {
                 <Stack gap={12}>
                   <Text className="landing-eyebrow">Templates</Text>
                   <Title order={2} className="landing-h2">
-                    Twelve layouts, one reading order.
+                    Twelve templates, and none of them locked.
                   </Title>
                   <Text c="dimmed">
-                    Every template uses real text, semantic sections, and a linear reading
-                    order. The two-column layouts still put your content in a sequence a
-                    parser can follow. Two photo layouts are included for fields where a
-                    headshot is expected; the preview shows how they frame an image.
+                    Change the font, colours, spacing and headings, for everything or for one
+                    section. One column is the safest for software to read, so the two-column
+                    ones are marked. Two templates have room for a photo.
                   </Text>
                 </Stack>
 
                 <SimpleGrid cols={{ base: 2, sm: 2 }} spacing={10}>
-                  {TEMPLATE_REGISTRY.map((item) => (
+                  {TEMPLATE_LIST.map((item) => (
                     <UnstyledButton
                       key={item.id}
                       onClick={() => setTemplate(item.id)}
@@ -456,7 +455,7 @@ export function LandingPage() {
                           <IconCheck size={15} className="landing-check" />
                         ) : (
                           <Text size="xs" c="dimmed" className="template-columns">
-                            {item.columns} col
+                            {item.side ? "2 columns" : null}
                           </Text>
                         )}
                       </Group>
@@ -480,10 +479,10 @@ export function LandingPage() {
                     variant="default"
                     rightSection={<IconArrowRight size={16} />}
                   >
-                    Use this template
+                    Open the editor
                   </Button>
                   <Text size="xs" c="dimmed">
-                    Font size, spacing, and margins are adjustable in the editor.
+                    You can switch template at any time.
                   </Text>
                 </Group>
               </Stack>
@@ -494,32 +493,29 @@ export function LandingPage() {
                     <Group gap={6} wrap="nowrap">
                       <IconTemplate size={15} />
                       <Text size="xs" fw={600} className="preview-toolbar-label">
-                        {TEMPLATE_REGISTRY.find((t) => t.id === template)?.name}
+                        {spec.name}
                       </Text>
                     </Group>
-                    <Badge size="sm" variant="light" color="brand" radius="sm">
-                      ATS-safe
+                    <Badge
+                      size="sm"
+                      variant="light"
+                      color={spec.parseSafety === "high" ? "brand" : "gray"}
+                      radius="sm"
+                      tt="none"
+                    >
+                      {spec.parseSafety === "high" ? "Easy for software to read" : "Two columns"}
                     </Badge>
                   </Group>
                   <Box className="preview-stage">
-                    <ResumeFrame
-                      document={isPhotoTemplate(template) ? photoSample : sample}
-                      settings={templateSettings}
-                      ariaLabel={`Preview of the ${
-                        TEMPLATE_REGISTRY.find((t) => t.id === template)?.name
-                      } template`}
-                    />
+                    <ResumeFrame page={sheet} ariaLabel={`Preview of the ${spec.name} template`} />
                   </Box>
                   <Box className="template-preview-caption">
                     <Text size="xs" c="dimmed">
-                      {TEMPLATE_REGISTRY.find((t) => t.id === template)?.description}
+                      {spec.description}
+                      {spec.side
+                        ? " Some older application systems read two columns out of order."
+                        : null}
                     </Text>
-                    {isPhotoTemplate(template) ? (
-                      <Text size="xs" c="dimmed" mt={4}>
-                        Photo layouts use a placeholder image here; your own photo can be
-                        added in the editor.
-                      </Text>
-                    ) : null}
                   </Box>
                 </Box>
               </Box>
@@ -527,152 +523,110 @@ export function LandingPage() {
           </Container>
         </Box>
 
-        {/* ATS demonstrator */}
-        <Box component="section" id="ats" className="landing-section">
+        {/* Job match, on an example */}
+        <Box component="section" id="job-match" className="landing-section">
           <Container size="lg" py={{ base: 64, md: 96 }}>
             <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={{ base: 40, md: 56 }}>
               <Stack gap="lg" style={{ alignSelf: "center" }}>
                 <Stack gap={12}>
-                  <Text className="landing-eyebrow">ATS score</Text>
+                  <Text className="landing-eyebrow">Job match</Text>
                   <Title order={2} className="landing-h2">
-                    A score you can reason about.
+                    See what the job asks for, and what you left out.
                   </Title>
                   <Text c="dimmed">
-                    The score comes from fixed rules: contact details, section completeness,
-                    formatting safety, and keyword coverage against a job post. The same
-                    resume always gets the same result, so you can see whether an edit helped.
+                    ResumeLah picks the requirements out of a job post and looks for each one in
+                    your resume. It knows that “MFRS” and “IFRS” are related and that “React” is
+                    not “reacted”.
                   </Text>
                   <Text c="dimmed">
-                    It is a heuristic, not a simulation of any particular vendor&apos;s
-                    software. Treat it as a checklist, not a guarantee.
+                    The score comes from fixed rules, so the same resume always gets the same
+                    number. It is a checklist. It does not copy any employer&apos;s software and
+                    it cannot promise an interview.
                   </Text>
                 </Stack>
 
                 <Box className="ats-note">
                   <span className="feature-icon" aria-hidden>
-                    <IconGauge size={22} />
+                    <IconTargetArrow size={22} />
                   </span>
                   <Box>
                     <Text size="sm" fw={600}>
-                      Try it on the sample resume
+                      Try it here
                     </Text>
                     <Text size="sm" c="dimmed">
-                      Toggle the job post on the right. Edit the text to see the keyword
-                      match change.
+                      Pick a field, then edit the job post. The people and companies are
+                      invented.
                     </Text>
                   </Box>
                 </Box>
               </Stack>
 
               <Box className="ats-card">
-                <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
-                  <Group gap="md" wrap="nowrap">
-                    <RingProgress
-                      size={92}
-                      thickness={8}
-                      roundCaps
-                      sections={[{ value: ats.total, color: scoreColor(ats.total) }]}
-                      label={
-                        <Text ta="center" fw={700} size="lg">
-                          {ats.total}
-                        </Text>
-                      }
-                      aria-label={`Sample resume ATS score ${ats.total} of 100`}
-                    />
-                    <Box>
-                      <Text fw={600} size="sm">
-                        Sample resume
+                <SegmentedControl
+                  size="xs"
+                  fullWidth
+                  value={demoField}
+                  onChange={(value) => {
+                    setDemoField(value as DisciplineId);
+                    setEditedPost(null);
+                  }}
+                  data={FIELDS}
+                  aria-label="Example field"
+                />
+                <Group gap="md" wrap="nowrap" mt="md">
+                  <RingProgress
+                    size={92}
+                    thickness={8}
+                    roundCaps
+                    sections={[{ value: score, color: scoreColor(score) }]}
+                    label={
+                      <Text ta="center" fw={700} size="lg">
+                        {score}
                       </Text>
-                      <Text size="xs" c="dimmed">
-                        {ats.hasJobDescription
-                          ? "Scored against your job post"
-                          : "Scored without a job post"}
-                      </Text>
-                      <Text size="xs" c="dimmed" mt={4}>
-                        {ats.categories.length} categories · deterministic
-                      </Text>
-                    </Box>
-                  </Group>
-
-                  <SegmentedControl
-                    size="xs"
-                    value={useJobPost ? "with" : "without"}
-                    onChange={(value) => {
-                      const withJob = value === "with";
-                      setUseJobPost(withJob);
-                      if (withJob && !jobPost) setJobPost(SAMPLE_JOB_POSTING);
-                    }}
-                    data={[
-                      { value: "without", label: "No job post" },
-                      { value: "with", label: "Job post" },
-                    ]}
-                    aria-label="Job post comparison"
-                    className="ats-toggle"
+                    }
+                    aria-label={`Resume check: ${score} of 100`}
                   />
+                  <Box>
+                    <Text fw={600} size="sm">
+                      {EXAMPLES[demoField].name}, {EXAMPLES[demoField].headline}
+                    </Text>
+                    <Text size="xs" c="dimmed" mt={4}>
+                      {terms.length
+                        ? `Shows ${covered} of ${terms.length} things in the job post`
+                        : "Nothing to compare in this text yet"}
+                    </Text>
+                  </Box>
                 </Group>
 
-                {useJobPost ? (
-                  <Box mt="md">
-                    <Text size="xs" fw={600} mb={6}>
-                      Job post
-                    </Text>
-                    <textarea
-                      value={jobPost}
-                      onChange={(event) => setJobPost(event.target.value)}
-                      className="ats-textarea"
-                      rows={isMobile ? 5 : 6}
-                      spellCheck={false}
-                      aria-label="Job post text used for keyword comparison"
-                    />
-                    <Text size="xs" c="dimmed" mt={6}>
-                      Text stays in this page. Nothing is sent to a server.
-                    </Text>
-                  </Box>
-                ) : null}
+                <Text size="xs" fw={600} mt="md" mb={6} component="label" htmlFor="demo-post" display="block">
+                  Job post
+                </Text>
+                <textarea
+                  id="demo-post"
+                  value={post}
+                  onChange={(event) => setEditedPost(event.target.value)}
+                  className="ats-textarea"
+                  rows={7}
+                  maxLength={6000}
+                  spellCheck={false}
+                />
+                <Text size="xs" c="dimmed" mt={6}>
+                  Stays in this page. Nothing is sent to a server.
+                </Text>
 
-                <Stack gap="sm" mt="lg">
-                  {ats.categories.map((category) => (
-                    <Box key={category.id}>
-                      <Group justify="space-between" mb={4} gap="xs" wrap="nowrap">
-                        <Text size="xs" fw={500}>
-                          {category.label}
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          {category.score}/{category.max}
-                        </Text>
-                      </Group>
-                      <Progress
-                        value={(category.score / category.max) * 100}
-                        color={scoreColor((category.score / category.max) * 100)}
-                        size="sm"
-                        radius="xl"
-                        aria-label={`${category.label} score ${category.score} of ${category.max}`}
-                      />
-                    </Box>
-                  ))}
-                </Stack>
-
-                {useJobPost ? (
-                  <Box mt="md" pt="md" className="ats-keywords">
-                    <Text size="xs" fw={600} mb={8}>
-                      {ats.missingKeywords.length
-                        ? "Terms from the job post not found in the resume"
-                        : "Every extracted term appears in the resume"}
-                    </Text>
-                    <Group gap={6}>
-                      {ats.missingKeywords.slice(0, 8).map((item) => (
-                        <Badge
-                          key={item.keyword}
-                          size="sm"
-                          variant="light"
-                          color="gray"
-                          radius="sm"
-                        >
-                          {item.keyword}
-                        </Badge>
-                      ))}
-                    </Group>
-                  </Box>
+                {terms.length ? (
+                  <ul className="landing-terms" aria-label="What the job post asks for">
+                    {terms.slice(0, 14).map(({ termId, label, status }) => {
+                      const ok = status === "shown" || status === "alternative";
+                      return (
+                        <li key={termId} data-ok={ok || undefined}>
+                          {ok ? <IconCheck size={14} aria-hidden /> : <IconX size={14} aria-hidden />}
+                          {label}
+                          <VisuallyHidden>: {TERM_LABELS[status]}</VisuallyHidden>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : null}
               </Box>
             </SimpleGrid>
@@ -688,8 +642,8 @@ export function LandingPage() {
                 Your resume stays where you wrote it.
               </Title>
               <Text c="dimmed">
-                ResumeLah is a static front end with no database for resume content. There is
-                no account system to leak and no file storage to breach.
+                There is no account and no database of resumes, so there is nothing of yours on
+                a server to leak.
               </Text>
             </Stack>
 
@@ -721,8 +675,7 @@ export function LandingPage() {
                   Answers before you start
                 </Title>
                 <Text c="dimmed">
-                  If something is still unclear, the source is public and the whole app runs
-                  on your machine.
+                  If something is still unclear, the source code is public.
                 </Text>
               </Stack>
               <Accordion variant="separated" radius="md" className="landing-accordion">
@@ -752,11 +705,11 @@ export function LandingPage() {
               <Group justify="space-between" gap="xl" wrap="wrap" align="center">
                 <Stack gap={10} maw={540}>
                   <Title order={2} id="cta-title" className="landing-h2 landing-cta-title">
-                    Start with a blank page or an existing file.
+                    Start blank, or bring the resume you have.
                   </Title>
                   <Text className="landing-cta-body">
-                    Import a PDF or DOCX, or type the first section yourself. Nothing is
-                    committed until you decide to export.
+                    Import a PDF or Word file, see a finished example for your field, or type
+                    your name and go.
                   </Text>
                 </Stack>
                 <Group gap="sm">
@@ -801,7 +754,7 @@ export function LandingPage() {
                 </Text>
               </Group>
               <Text size="sm" c="dimmed" maw={280}>
-                A local-first resume builder. Open source, no account, no uploads.
+                A free, open source resume builder. No account, no paywall.
               </Text>
             </Stack>
 
@@ -812,8 +765,8 @@ export function LandingPage() {
               <a href="#templates" className="landing-footer-link">
                 Templates
               </a>
-              <a href="#ats" className="landing-footer-link">
-                ATS score
+              <a href="#job-match" className="landing-footer-link">
+                Job match
               </a>
               <Link href="/resume" className="landing-footer-link">
                 Resume editor
@@ -845,8 +798,7 @@ export function LandingPage() {
           <Divider my="lg" />
           <Group justify="space-between" gap="sm">
             <Text size="xs" c="dimmed">
-              Built for people who would rather not hand over their work history to another
-              SaaS product.
+              Your work history is yours.
             </Text>
             <Text size="xs" c="dimmed">
               Analytics are cookieless.

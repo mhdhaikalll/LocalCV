@@ -36,7 +36,9 @@ test("from job post to tailored PDF, with nothing sent anywhere", async ({ page 
   const sent: string[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (request.method() !== "GET" || url.pathname.startsWith("/api/")) sent.push(request.url());
+    // Asking whether AI is switched on says nothing about the user.
+    const isStatus = request.method() === "GET" && url.pathname === "/api/ai/suggest" && !url.search;
+    if (!isStatus && (request.method() !== "GET" || url.pathname.startsWith("/api/"))) sent.push(request.url());
   });
   await openStudio(page, "two-page");
 

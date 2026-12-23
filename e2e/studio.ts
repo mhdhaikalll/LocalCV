@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { v1State, type SampleSize } from "./samples";
 
-/** Open the studio on a resume stored by the current editor. */
+/** Open the editor on a resume stored by the previous one. */
 export async function openStudio(
   page: Page,
   size: SampleSize = "short",
@@ -13,7 +13,7 @@ export async function openStudio(
     (stored) => localStorage.setItem("rm.resume.v1", stored),
     JSON.stringify(v1State(size, settings, contact)),
   );
-  await page.goto("/studio");
+  await page.goto("/resume");
   await expect(page.locator(".rl-page-readout [role=status]")).toBeAttached();
   await page.evaluate(() => document.fonts.ready);
 }

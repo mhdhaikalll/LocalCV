@@ -1,219 +1,123 @@
-import type { CoverLetter, ResumeDocument, SectionId } from "@/lib/schema";
-import { resumeToText } from "@/lib/ats/scoring";
-import { normalizeTerm, stem, tokenize } from "@/lib/ats/keywords";
+import type { ResolvedResume } from "@/lib/model";
+import type { CoverLetter } from "@/lib/schema/cover-letter";
+import { resumeText } from "./resume-text";
+import { stems, wordCount } from "./words";
 
-export interface CheckResult {
-  id: string;
+export interface LetterCheck {
+  id: "company" | "role" | "length" | "greeting" | "opening" | "page" | "claims" | "placeholders";
   label: string;
   passed: boolean;
-  /** One sentence explaining why the rule matters. */
-  why: string;
-  /** Section the user should edit, for a jump-to-fix affordance. */
-  fixSection?: SectionId;
-  /** What was measured, e.g. "268 words". */
+  /** What to do about it, or why it matters. */
+  advice: string;
+  /** What was found, e.g. "268 words". */
   detail?: string;
 }
 
-export const MIN_WORDS = 220;
+export const MIN_WORDS = 180;
 export const MAX_WORDS = 420;
 
-/** Banned greetings: they address nobody in particular. */
-const GENERIC_GREETINGS = [/to whom it may concern/i, /dear\s+sir\s*\/?\s*madam/i];
+const GENERIC_GREETING = /to whom it may concern|dear\s+sir\s*(?:\/|or)?\s*madam/i;
+const FILLER_OPENING = /i am writing to (?:apply|express my interest)/i;
+const PLACEHOLDER = /\[[^\]\n]{1,40}\]|\{\{|lorem ipsum|\bxxx+\b/i;
 
-/** Banned openings, per the product's own house style. */
-const FILLER_OPENINGS = [
-  /i am writing to apply/i,
-  /i am writing to express my interest/i,
-];
+export const letterBody = (letter: Pick<CoverLetter, "paragraphs">) => letter.paragraphs.join("\n\n");
 
-const PLACEHOLDERS = [/\[company\]/i, /\{\{/, /lorem ipsum/i, /\[role\]/i, /xxx/i];
-
-export function wordCount(text: string): number {
-  return text.trim().split(/\s+/).filter(Boolean).length;
-}
-
-/** Every paragraph joined, which is what the prose checks read. */
-export function letterBody(letter: CoverLetter): string {
-  return letter.paragraphs.join("\n\n");
-}
+const numbersIn = (text: string) =>
+  (text.match(/\d[\d.,]*/g) ?? []).map((value) => value.replace(/[.,]+$/, ""));
 
 /**
- * Digits mentioned in the letter that do not appear anywhere in the resume.
- *
- * This is the check that matters most: an AI-drafted metric the candidate
- * cannot defend in an interview is the failure mode a cover letter generator
- * has to prevent. Percentages and plain numbers are compared by their digits,
- * so "38%" in the letter is satisfied by "38%" in a bullet.
+ * Figures the resume does not have. A number the candidate cannot explain in an
+ * interview is the worst thing a letter can contain. Names count as known, so
+ * "3M" or "Grade 41" in the job itself is not a claim.
  */
-export function unsupportedNumbers(letter: CoverLetter, doc: ResumeDocument): string[] {
-  const source = resumeToText(doc);
-  const known = new Set(
-    (source.match(/\d[\d.,]*/g) ?? []).map((value) => value.replace(/[.,]+$/, "")),
-  );
-
-  const mentioned = letterBody(letter).match(/\d[\d.,]*/g) ?? [];
-  const missing: string[] = [];
-  for (const value of mentioned) {
-    const digits = value.replace(/[.,]+$/, "");
-    if (!known.has(digits) && !missing.includes(digits)) missing.push(digits);
-  }
-  return missing;
+export function unsupportedNumbers(
+  letter: Pick<CoverLetter, "paragraphs">,
+  resume: ResolvedResume,
+  names = "",
+): string[] {
+  const known = new Set(numbersIn(`${resumeText(resume)}\n${names}`));
+  return [...new Set(numbersIn(letterBody(letter)))].filter((value) => !known.has(value));
 }
 
-/**
- * Does the letter name the role, allowing for light stemming?
- *
- * "Senior Backend Engineer" matches "backend engineering" because both reduce
- * to the same stems; a plain substring test would reject a legitimate rewording.
- */
-export function namesRole(letter: CoverLetter, role: string): boolean {
-  const wanted = tokenize(role).map(stem);
-  if (!wanted.length) return true;
-
-  const body = letterBody(letter);
-  // Fast path: the posting's own wording appears verbatim.
-  if (body.toLowerCase().includes(role.trim().toLowerCase())) return true;
-
-  const present = new Set(tokenize(body).map(stem));
-  // Every content word of the role must appear somewhere; order is not required,
-  // because a sentence may legitimately reorder them.
-  return wanted.every((token) => present.has(token));
+/** Whether every word of the role is there, in any order and light rewording. */
+export function namesRole(body: string, role: string): boolean {
+  const present = new Set(stems(body));
+  return stems(role).every((word) => present.has(word));
 }
 
-/**
- * Estimate the letter's height in points, for the one-page check.
- *
- * A character-width approximation, not a layout engine: it exists so the check
- * works in a test without a DOM. The panel passes the real measured height when
- * it has one, and that value wins.
- */
-export function estimateHeightPt(letter: CoverLetter): number {
-  const pageWidthPt = letter.layout.pageSize === "A4" ? 595.28 : 612;
-  const usableWidth = Math.max(80, pageWidthPt - letter.layout.margins * 2);
-  const fontSize = letter.layout.fontSize;
-  const lineHeight = fontSize * letter.layout.lineHeight;
-
-  // Roughly half an em per character for a proportional sans-serif face.
-  const charsPerLine = Math.max(20, Math.floor(usableWidth / (fontSize * 0.5)));
-
-  const lines = (text: string) =>
-    Math.max(1, Math.ceil(text.length / charsPerLine));
-
-  let lineTotal = 0;
-  lineTotal += lines(letter.date) + 2; // date plus its gap
-  lineTotal += 3 + // sender block
-    (letter.recipient.name ? 1 : 0) +
-    (letter.recipient.title ? 1 : 0) +
-    (letter.recipient.address ? letter.recipient.address.split("\n").length : 0) +
-    1;
-  if (letter.subject) lineTotal += lines(letter.subject) + 1;
-  if (letter.greeting) lineTotal += 2;
-  for (const paragraph of letter.paragraphs) {
-    if (paragraph.trim()) lineTotal += lines(paragraph) + 1;
-  }
-  lineTotal += 4; // sign-off, signature and their spacing
-
-
-  return lineTotal * lineHeight;
-}
-
-export interface RunChecksOptions {
-  /**
-   * Measured height of the rendered letter, in points. When present it replaces
-   * the character-width estimate, so the one-page check reflects real layout.
-   */
-  measuredHeightPt?: number;
-}
-
-export function runCoverLetterChecks(
+export function checkLetter(
   letter: CoverLetter,
-  doc: ResumeDocument,
-  options: RunChecksOptions = {},
-): CheckResult[] {
+  resume: ResolvedResume,
+  job: { company: string; jobTitle: string },
+  /** From the preview, once it has been measured. */
+  pages?: number,
+): LetterCheck[] {
   const body = letterBody(letter);
   const words = wordCount(body);
-  const company = letter.company.trim();
-  const role = letter.jobTitle.trim();
-
-  const usableHeightPt =
-    (letter.layout.pageSize === "A4" ? 841.89 : 792) - letter.layout.margins * 2;
-  const heightPt = options.measuredHeightPt ?? estimateHeightPt(letter);
-  const pages = Math.max(1, Math.ceil(heightPt / usableHeightPt));
-
-  const missingNumbers = unsupportedNumbers(letter, doc);
-  const badGreeting = GENERIC_GREETINGS.some((pattern) => pattern.test(letter.greeting));
-  const filler = FILLER_OPENINGS.find((pattern) => pattern.test(body));
-  const placeholder = PLACEHOLDERS.find((pattern) => pattern.test(body));
+  const company = job.company.trim();
+  const role = job.jobTitle.trim();
+  const unsupported = unsupportedNumbers(letter, resume, `${company} ${role}`);
+  const placeholder = [letter.subject ?? "", letter.greeting, body].join("\n").match(PLACEHOLDER);
 
   return [
     {
       id: "company",
-      label: "Company named",
-      passed: company === "" ? false : body.toLowerCase().includes(company.toLowerCase()),
-      why: "A letter that never names the employer reads as a mail merge.",
-      detail: company ? `Looking for "${company}"` : "No company entered",
+      label: "Names the company",
+      passed: company !== "" && body.toLowerCase().includes(company.toLowerCase()),
+      advice: company
+        ? `Mention ${company}, so it does not read like a letter sent to everyone.`
+        : "Add the company, so it does not read like a letter sent to everyone.",
     },
     {
       id: "role",
-      label: "Role named",
-      passed: role === "" ? false : namesRole(letter, role),
-      why: "Naming the role shows the letter was written for this posting, not the last one.",
-      detail: role ? `Looking for "${role}"` : "No job title entered",
+      label: "Names the role",
+      passed: role !== "" && namesRole(body, role),
+      advice: role ? `Mention the ${role} role.` : "Add the job title.",
+    },
+    {
+      id: "claims",
+      label: "Every number is on your resume",
+      passed: unsupported.length === 0,
+      advice: `Not on your resume: ${unsupported.slice(0, 5).join(", ")}. Be ready to explain every figure, or take it out.`,
+    },
+    {
+      id: "placeholders",
+      label: "Nothing left to fill in",
+      passed: !placeholder,
+      advice: `Replace “${placeholder?.[0] ?? ""}”.`,
     },
     {
       id: "length",
-      label: `Length ${MIN_WORDS}-${MAX_WORDS} words`,
+      label: "A good length",
       passed: words >= MIN_WORDS && words <= MAX_WORDS,
-      why: "Under 220 words reads as a note; over 420 stops being read at all.",
+      advice:
+        words < MIN_WORDS
+          ? `Aim for at least ${MIN_WORDS} words. Say why you want this job, which your resume cannot.`
+          : `Aim for at most ${MAX_WORDS} words. Keep what matters for this job.`,
       detail: `${words} words`,
     },
     {
       id: "greeting",
-      label: "Specific greeting",
-      passed: !badGreeting,
-      why: "\"To whom it may concern\" signals a letter sent to everyone.",
-      detail: letter.greeting || "No greeting",
+      label: "Greets someone",
+      passed: letter.greeting.trim() !== "" && !GENERIC_GREETING.test(letter.greeting),
+      advice: "Use a name if you can find one, or the company's hiring team.",
     },
     {
       id: "opening",
-      label: "No filler opening",
-      passed: !filler,
-      why: "\"I am writing to apply\" spends the most valuable sentence saying nothing.",
-      detail: filler ? "Remove the opening phrase" : undefined,
+      label: "Opens with something to say",
+      passed: !FILLER_OPENING.test(body),
+      advice: "Drop “I am writing to”. Start with the role and why you fit it.",
     },
-    {
-      id: "page",
-      label: "One page",
-      passed: pages === 1,
-      why: "A cover letter that spills to a second page competes with the resume for attention.",
-      detail: pages === 1 ? "Fits one page" : `About ${pages} pages`,
-    },
-    {
-      id: "claims",
-      label: "No unsupported numbers",
-      passed: missingNumbers.length === 0,
-      why: "Every figure here has to be one you can defend in the interview.",
-      detail: missingNumbers.length
-        ? `Not in your resume: ${missingNumbers.slice(0, 5).join(", ")}`
-        : undefined,
-      fixSection: "experience",
-    },
-    {
-      id: "placeholders",
-      label: "No placeholder text",
-      passed: !placeholder,
-      why: "A leftover placeholder is the most visible possible mistake.",
-      detail: placeholder ? `Found "${placeholder.source}"` : undefined,
-    },
+    ...(pages === undefined
+      ? []
+      : [
+          {
+            id: "page" as const,
+            label: "Fits one page",
+            passed: pages === 1,
+            advice: "Shorten it. A second page takes attention from your resume.",
+            detail: pages === 1 ? "1 page" : `${pages} pages`,
+          },
+        ]),
   ];
 }
-
-/** Convenience for the panel's compact header. */
-export function checkSummary(results: CheckResult[]): { passed: number; total: number } {
-  return {
-    passed: results.filter((result) => result.passed).length,
-    total: results.length,
-  };
-}
-
-export { normalizeTerm };

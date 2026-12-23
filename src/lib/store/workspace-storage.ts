@@ -46,10 +46,14 @@ export interface WorkspaceStorage {
   savePending(pending: PendingWorkspace): void;
   listPending(): Promise<PendingWorkspace[]>;
   deletePending(key: string): Promise<void>;
-  addSnapshot(reason: string, workspace: unknown): Promise<void>;
+  /** Returns the snapshot's id. */
+  addSnapshot(reason: string, workspace: unknown): Promise<number>;
   /** Newest first. */
   listSnapshots(): Promise<SnapshotInfo[]>;
   getSnapshot(id: number): Promise<unknown>;
+  /** Which state of the v1 data was last taken over, so later edits are noticed. */
+  loadV1Mark(): Promise<string | null>;
+  saveV1Mark(mark: string): Promise<void>;
 }
 
 export const SNAPSHOT_LIMIT = 20;
@@ -57,14 +61,19 @@ export const SNAPSHOT_LIMIT = 20;
 const DB_NAME = "resumelah";
 const DB_VERSION = 1;
 const CURRENT = "current";
+const V1_MARK = "v1-mark";
 
 interface Database extends DBSchema {
-  workspace: { key: string; value: StoredWorkspace };
+  workspace: { key: string; value: StoredWorkspace | { mark: string } };
   pending: { key: string; value: Omit<PendingWorkspace, "key"> };
   snapshots: {
     key: number;
     value: { reason: string; createdAt: string; workspace: unknown };
   };
+}
+
+function readCurrent(value: Database["workspace"]["value"] | undefined): StoredWorkspace | null {
+  return value && "revision" in value ? value : null;
 }
 
 export function createIndexedDbStorage(name = DB_NAME): WorkspaceStorage {
@@ -102,14 +111,14 @@ export function createIndexedDbStorage(name = DB_NAME): WorkspaceStorage {
 
   return {
     async load() {
-      return (await (await open()).get("workspace", CURRENT)) ?? null;
+      return readCurrent(await (await open()).get("workspace", CURRENT));
     },
 
     async save(workspace, expected, pendingKey) {
       // Reading and writing in one transaction makes the check atomic.
       const tx = (await open()).transaction(["workspace", "pending"], "readwrite");
       const current = tx.objectStore("workspace");
-      const revision = (await current.get(CURRENT))?.revision ?? 0;
+      const revision = readCurrent(await current.get(CURRENT))?.revision ?? 0;
       if (expected !== null && revision !== expected) {
         await tx.done;
         throw new StorageConflictError();
@@ -156,7 +165,8 @@ export function createIndexedDbStorage(name = DB_NAME): WorkspaceStorage {
           ),
         ),
       );
-      await Promise.all([added, prune, tx.done]);
+      const [id] = await Promise.all([added, prune, tx.done]);
+      return id;
     },
 
     async listSnapshots() {
@@ -173,6 +183,15 @@ export function createIndexedDbStorage(name = DB_NAME): WorkspaceStorage {
 
     async getSnapshot(id) {
       return (await (await open()).get("snapshots", id))?.workspace;
+    },
+
+    async loadV1Mark() {
+      const value = await (await open()).get("workspace", V1_MARK);
+      return value && "mark" in value ? value.mark : null;
+    },
+
+    async saveV1Mark(mark) {
+      await (await open()).put("workspace", { mark }, V1_MARK);
     },
   };
 }

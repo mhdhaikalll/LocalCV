@@ -1,61 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { Box } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { ResumePreview } from "@/components/templates";
-import type { ResumeDocument, ResumeSettings } from "@/lib/schema";
-
-const PAGE_WIDTH_PX = 816;
-const PAGE_HEIGHT_PX = 1056;
-
-interface ResumeFrameProps {
-  document: ResumeDocument;
-  settings: ResumeSettings;
-  ariaLabel: string;
-}
+import { ResumePages } from "@/components/resume/ResumePages";
+import type { ExamplePage } from "./example-page";
 
 /**
- * Renders the real resume template at page width and scales it down to fit the
- * available space. Measuring both the container and the rendered document keeps
- * the frame height correct for one-page and two-page resumes.
+ * The first page of a real resume, scaled to the space there is. The frame has
+ * the shape of the page from the start, so nothing moves when it is measured.
  */
-export function ResumeFrame({ document, settings, ariaLabel }: ResumeFrameProps) {
-  const { ref: containerRef, width } = useElementSize();
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [contentHeight, setContentHeight] = useState(PAGE_HEIGHT_PX);
-
-  useEffect(() => {
-    const node = contentRef.current;
-    if (!node) return;
-    const update = () => setContentHeight(node.scrollHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  const scale = width > 0 ? Math.min(1, width / PAGE_WIDTH_PX) : 0.5;
-
+export function ResumeFrame({ page, ariaLabel }: { page: ExamplePage; ariaLabel: string }) {
+  const { ref, width } = useElementSize();
+  const { layout, resolved } = page;
+  const { widthPx, heightPx } = layout.page;
   return (
     <Box
-      ref={containerRef}
+      ref={ref}
       role="img"
       aria-label={ariaLabel}
       className="resume-frame"
-      style={{ height: Math.ceil(contentHeight * scale) }}
+      style={{ aspectRatio: `${widthPx} / ${heightPx}` }}
     >
       <Box
-        ref={contentRef}
         className="resume-frame-inner"
         inert
         style={{
-          width: PAGE_WIDTH_PX,
-          transform: `scale(${scale})`,
+          width: widthPx,
+          transform: `scale(${width > 0 ? width / widthPx : 0.5})`,
           transformOrigin: "top left",
         }}
       >
-        <ResumePreview document={document} settings={settings} decorative />
+        <ResumePages layout={layout} dateFormat={resolved.design.dateFormat} />
       </Box>
     </Box>
   );

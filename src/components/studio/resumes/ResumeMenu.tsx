@@ -8,9 +8,11 @@ import {
   IconCheck,
   IconChevronDown,
   IconCopy,
+  IconHistory,
   IconPencil,
   IconTargetArrow,
   IconTrash,
+  IconUpload,
 } from "@tabler/icons-react";
 import { DISCIPLINE_PACKS } from "@/lib/disciplines";
 import * as model from "@/lib/model";
@@ -23,12 +25,13 @@ const open = (id: string) => useWorkspaceStore.getState().setActiveResume(id);
 
 function duplicate(resume: Resume) {
   const name = `${resume.name} (copy)`;
-  act((ws, resumeId) =>
-    model.createTailoredResume(ws, resumeId, {
+  act((ws, resumeId) => {
+    const id = model.createTailoredResume(ws, resumeId, {
       name,
       ...(resume.target ? { target: resume.target } : {}),
-    }),
-  );
+    });
+    if (id && resume.coverLetter) model.updateResume(ws, id, { coverLetter: resume.coverLetter });
+  });
   announce(`${name} created`);
 }
 
@@ -163,6 +166,16 @@ export function ResumeMenu() {
               </Menu.Item>
             </>
           ) : null}
+          <Menu.Divider />
+          <Menu.Item leftSection={<IconUpload size={16} />} onClick={() => setUi({ dialog: "import" })}>
+            Import a resume or backup
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<IconHistory size={16} />}
+            onClick={() => setUi({ dialog: "versions" })}
+          >
+            Earlier versions
+          </Menu.Item>
           {archived.length ? (
             <>
               <Menu.Divider />
@@ -187,7 +200,7 @@ export function ResumeMenu() {
       <Modal opened={dialog === "delete"} onClose={close} title="Delete this resume?" centered>
         <Stack gap="md">
           <Text size="sm">
-            {resume.name}, with its wording and job post, will be deleted. Your{" "}
+            {resume.name}, with its wording, job post and cover letter, will be deleted. Your{" "}
             {currentWorkspace().resumes.length > 2 ? "other resumes are" : "main resume is"} not
             affected. You can undo this until you close the tab.
           </Text>

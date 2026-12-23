@@ -1,7 +1,4 @@
 import type { NextConfig } from "next";
-import createNextIntlPlugin from "next-intl/plugin";
-
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   cacheComponents: false,
@@ -14,6 +11,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // The editor was built at /studio before it took over /resume.
+  async redirects() {
+    return [{ source: "/studio", destination: "/resume", permanent: false }];
   },
   // Security headers for deployment (V7 in vuln.md adds Content-Security-Policy)
   async headers() {
@@ -68,4 +69,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default nextConfig;

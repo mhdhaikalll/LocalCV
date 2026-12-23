@@ -83,3 +83,7 @@ export function v1State(size: SampleSize, settings: Record<string, unknown> = {}
     version: 1,
   };
 }
+
+/** Two pixels, as the previous editor stored a photo. */
+export const PHOTO =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==";

@@ -27,8 +27,6 @@ export {
   SectionIdSchema,
   ResumeDocumentSchema,
   DEFAULT_SECTION_ORDER,
-  SECTION_LABELS,
-  getSectionLabel,
   createEmptyDocument,
 } from "./resume";
 export type {
@@ -47,18 +45,14 @@ export type {
 } from "./resume";
 export {
   TemplateIdSchema,
-  TemplateDescriptorSchema,
   ResumeSettingsSchema,
-  JobDescriptionSchema,
   ExportEnvelopeSchema,
   createDefaultSettings,
   buildExportEnvelope,
 } from "./settings";
 export type {
   TemplateId,
-  TemplateDescriptor,
   ResumeSettings,
-  JobDescription,
   ExportEnvelope,
 } from "./settings";
 export {

@@ -1,75 +1,67 @@
-"use client";
+import type { AiOutcome, AnyRequest } from "./prepare";
+import { AI_ERRORS, ANSWER_SCHEMAS, MAX_REQUEST_LENGTH, type AiErrorCode, type AiStatus } from "./tasks";
 
-export type AiAction = "rewrite" | "summarize" | "suggest" | "polish-letter";
+const ROUTE = "/api/ai/suggest";
 
-export class AiError extends Error {
-  status: number;
-  code: string;
-  retryAfter?: number;
-  constructor(status: number, code: string, retryAfter?: number) {
-    super(code);
-    this.status = status;
-    this.code = code;
-    this.retryAfter = retryAfter;
+/** What to tell the user. In every case, nothing on the resume was touched. */
+const MESSAGES: Record<AiErrorCode | "offline", string> = {
+  ai_off: "AI help is switched off on this site at the moment.",
+  wrong_origin: "The browser did not allow this request. Reload the page and try again.",
+  invalid_request: "This text could not be sent. Shorten very long lines and try again.",
+  too_large: "There is too much text to send at once. Hide what this resume does not need and try again.",
+  rate_limited: "That was a lot of requests in a short time. Wait a minute and try again.",
+  daily_limit: "The AI limit for today is used up. The other suggestions keep working, and this comes back tomorrow.",
+  provider_busy: "The AI service is busy. Try again in a minute.",
+  provider_timeout: "The AI service took too long to answer. Try again.",
+  provider_refused: "The AI service declined to work on this text.",
+  provider_cut_off: "The answer was cut off before the end, so it was not used. Try again, or with less text.",
+  provider_unreadable: "The answer could not be read, so it was not used. Try again.",
+  provider_error: "The AI service has a problem. Try again later.",
+  offline: "The AI service could not be reached. Check your connection and try again.",
+};
+
+/** Its message is written for the user. */
+export class AiRequestError extends Error {
+  constructor(readonly code: keyof typeof MESSAGES) {
+    super(`${MESSAGES[code]} Nothing was changed.`);
   }
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    let code = "provider_error";
-    try {
-      const data = (await res.json()) as { error?: string };
-      if (data.error) code = data.error;
-    } catch {
-      // ignore parse failure
-    }
-    const retryAfter = Number(res.headers.get("Retry-After")) || undefined;
-    throw new AiError(res.status, code, retryAfter);
+/** Off whenever there is any doubt. Sends nothing about the user. */
+export async function fetchAiStatus(): Promise<AiStatus> {
+  try {
+    const response = await fetch(ROUTE);
+    const status = (await response.json()) as AiStatus;
+    return response.ok && status.enabled === true ? status : { enabled: false };
+  } catch {
+    return { enabled: false };
   }
-  return (await res.json()) as T;
 }
 
-export async function requestAi(
-  action: AiAction,
-  content: string,
-  context?: { role?: string; section?: string },
-): Promise<string> {
-  const data = await post<{ result: string }>("/api/ai", { action, content, context });
-  return data.result;
-}
-
-/**
- * Polish an existing cover letter. Rewrite-only: the caller must diff and
- * re-run the local checks before offering the result for acceptance.
- */
-export async function requestLetterPolish(
-  letterText: string,
-  tone: string,
-  jobDescription: string,
-): Promise<{ result: string }> {
-  return post("/api/ai", {
-    action: "polish-letter",
-    content: letterText,
-    context: {
-      tone,
-      jobDescription: jobDescription.slice(0, 12000),
-    },
-  });
-}
-
-export interface AtsReviewFeedback {
-  category: "keywords" | "wording" | "sections";
-  text: string;
-}
-
-export async function requestAtsReview(
-  resumeText: string,
-  jobDescription: string,
-): Promise<{ score: number; feedback: AtsReviewFeedback[] }> {
-  return post("/api/ai/ats-review", { resumeText, jobDescription });
+/** Send a prepared request and check the answer. Throws an `AiRequestError`. */
+export async function sendRequest(request: AnyRequest, signal: AbortSignal): Promise<AiOutcome> {
+  const body = JSON.stringify(request.body);
+  if (body.length > MAX_REQUEST_LENGTH) throw new AiRequestError("too_large");
+  let response: Response;
+  let data: unknown;
+  try {
+    response = await fetch(ROUTE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      signal,
+    });
+    data = await response.json().catch(() => null);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new AiRequestError("offline");
+  }
+  if (!response.ok) {
+    const code = (data as { error?: AiErrorCode } | null)?.error;
+    throw new AiRequestError(code && AI_ERRORS.includes(code) ? code : "provider_error");
+  }
+  const answer = ANSWER_SCHEMAS[request.task].safeParse(data);
+  if (!answer.success) throw new AiRequestError("provider_unreadable");
+  // The schema was picked by the same task, which TypeScript cannot follow.
+  return request.read(answer.data as never);
 }

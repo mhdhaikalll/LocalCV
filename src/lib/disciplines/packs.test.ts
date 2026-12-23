@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DisciplineIdSchema, StageSchema } from "@/lib/model";
 import { termId } from "@/lib/matching";
-import { TEMPLATE_REGISTRY } from "@/lib/templates/registry";
+import { TEMPLATE_LIST } from "@/lib/render";
 import { DISCIPLINE_PACKS, vocabularyFor } from ".";
 
 const packs = Object.values(DISCIPLINE_PACKS);
@@ -38,7 +38,7 @@ describe.each(packs)("$id pack", (pack) => {
         expect(keys, id).toContain(check.key);
       }
     }
-    const templates = TEMPLATE_REGISTRY.map((template) => template.id);
+    const templates = TEMPLATE_LIST.map((template) => template.id);
     for (const design of pack.designs) expect(templates).toContain(design);
   });
 

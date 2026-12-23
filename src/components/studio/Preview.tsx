@@ -5,7 +5,7 @@ import { resolveResume, type ResolvedResume } from "@/lib/model";
 import { layoutResume, PX_PER_PT, reuseUnchanged, type ResumeLayout } from "@/lib/render";
 import { installResumePrinting } from "@/lib/export/print-resume";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
-import { ScaledPage } from "@/components/preview/ScaledPage";
+import { ScaledPage } from "@/components/resume/ScaledPage";
 import { ResumePages, type PageReport } from "@/components/resume/ResumePages";
 import { changeAndFocus, setOpen, setUi, showPane, useStudioUi } from "./studio-ui";
 import { currentWorkspace } from "./workspace";

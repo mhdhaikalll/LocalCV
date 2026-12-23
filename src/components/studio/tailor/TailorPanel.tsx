@@ -7,6 +7,7 @@ import {
   IconCircleCheck,
   IconCircleDashed,
   IconEyeOff,
+  IconMail,
   IconPlus,
   IconTargetArrow,
   type Icon,
@@ -17,7 +18,9 @@ import * as model from "@/lib/model";
 import type { Target } from "@/lib/model";
 import { isEvidenceHidden, isSettled, type JobContext, type Suggestion } from "@/lib/suggestions";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
-import { announce, setUi } from "../studio-ui";
+import { TailorHelp } from "../ai/AiHelp";
+import { hasLetter } from "../letter/letter-actions";
+import { announce, setUi, showPane } from "../studio-ui";
 import { accept, dismiss, goTo } from "../suggest/actions";
 import { analyse, useAnalysis } from "../suggest/analysis";
 import { SuggestionList } from "../suggest/SuggestionList";
@@ -291,6 +294,7 @@ function Requirements({ job, changes }: { job: JobContext; changes: readonly Sug
         )}
       </Stack>
       {changes.length ? <SuggestionList title="What to change" suggestions={changes} /> : null}
+      <TailorHelp />
       {GROUPS.map(([importance, label]) => {
         const list = terms.filter((term) => term.importance === importance);
         if (!list.length) return null;
@@ -376,6 +380,24 @@ function Start() {
   );
 }
 
+function LetterLink() {
+  const written = useResume(hasLetter);
+  return (
+    <section>
+      <h3 className="rl-panel-label">Cover letter</h3>
+      <Button
+        variant="default"
+        size="compact-md"
+        className="rl-touch-row"
+        leftSection={<IconMail size={16} />}
+        onClick={() => showPane("letter")}
+      >
+        {written ? "Open the cover letter" : "Write a cover letter for this job"}
+      </Button>
+    </section>
+  );
+}
+
 export function TailorPanel() {
   const tailored = useResume(isTailored);
   const target = useResume((resume) => resume.target);
@@ -410,10 +432,9 @@ export function TailorPanel() {
             <Text size="sm">Add the job post to see how this resume answers it.</Text>
           ) : null}
           {tailored && job ? (
-            <>
-              <Requirements job={job} changes={changes} />
-            </>
+            <Requirements job={job} changes={changes} />
           ) : null}
+          {tailored ? <LetterLink /> : null}
         </Stack>
       </div>
     </>

@@ -36,7 +36,7 @@ import {
   type EntryTokens,
   type SectionTokens,
 } from "@/lib/render";
-import { FONT_STACKS } from "@/lib/templates/style-context";
+import { FONT_STACKS } from "@/lib/render/fonts";
 import { setUi, showPane, useStudioUi, type DesignScope } from "../studio-ui";
 import { act, usePlacement, useProfile, useResume, useSection, useSectionTitle } from "../workspace";
 import { Amount, Choice, Colour, Toggle } from "./controls";

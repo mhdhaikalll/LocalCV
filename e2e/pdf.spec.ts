@@ -1,12 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { TEMPLATE_SPECS } from "../src/lib/render/specs";
-import { v1State, type SampleSize } from "./samples";
+import { PHOTO, v1State, type SampleSize } from "./samples";
 import { openStudio, previewPages, printPdf } from "./studio";
 
 /** A 2 x 2 px red square. */
-const PHOTO =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==";
-
 const SIZES: SampleSize[] = ["short", "two-page", "long"];
 const squash = (text: string) => text.replace(/\s+/g, "");
 
@@ -84,7 +81,7 @@ test("the Export button prints the same sheets, with a file name", async ({ page
   });
   const title = await page.title();
   await page.getByRole("button", { name: "Export" }).click();
-  await page.getByRole("menuitem", { name: "PDF" }).click();
+  await page.getByRole("menuitem", { name: "PDF", exact: true }).click();
   expect(await page.evaluate(() => (window as unknown as { printed: unknown }).printed)).toEqual({
     sheets: 2,
     title: "nur-contoh-resume",

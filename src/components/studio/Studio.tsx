@@ -14,16 +14,26 @@ import {
   VisuallyHidden,
 } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import Link from "next/link";
 import * as model from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { startAi } from "./ai/ai-store";
+import { AiConsent } from "./ai/AiConsent";
 import { CheckPanel } from "./check/CheckPanel";
 import { DesignPanel } from "./design/DesignPanel";
 import { ContactEditor } from "./editors/ContactEditor";
 import { SectionEditor } from "./editors/SectionEditor";
 import { Outline } from "./Outline";
 import { Preview } from "./Preview";
+import { LetterPanel } from "./letter/LetterPanel";
+import { LetterPreview } from "./letter/LetterPreview";
 import { JobDialog } from "./resumes/JobDialog";
+import { FirstRun } from "./start/FirstRun";
+import { ImportDialog } from "./start/ImportFile";
+import { ImportReview } from "./start/ImportReview";
+import { Notices } from "./start/Notices";
+import { PdfTips } from "./start/PdfTips";
+import { Unreadable } from "./start/Unreadable";
+import { VersionsDialog } from "./start/Versions";
 import { PaneTabs, StudioHeader } from "./StudioHeader";
 import { announce, registerFocus, setUi, useStudioUi, type Mode } from "./studio-ui";
 import { startAnalysis } from "./suggest/analysis";
@@ -190,6 +200,7 @@ const PANES: Record<Mode, { label: string; Pane: ComponentType }> = {
   tailor: { label: "Tailor", Pane: TailorPanel },
   design: { label: "Design", Pane: DesignPanel },
   check: { label: "Check", Pane: CheckPanel },
+  letter: { label: "Cover letter", Pane: LetterPanel },
 };
 
 function Workspace() {
@@ -200,17 +211,21 @@ function Workspace() {
   const announcement = useStudioUi((state) => state.announcement);
   useUndoKeys();
   useEffect(startAnalysis, []);
+  useEffect(startAi, []);
 
   return (
-    <div className="rl-studio" data-pane={pane}>
-      <VisuallyHidden component="h1">Resume studio</VisuallyHidden>
+    <div className="rl-studio" data-pane={pane} data-mode={mode}>
+      <VisuallyHidden component="h1">Resume editor</VisuallyHidden>
       <StudioHeader />
       <SaveProblem />
+      <Notices />
       <PaneTabs />
       <main className="rl-studio-panes">
-        <div className="rl-outline-pane">
-          <Outline />
-        </div>
+        {mode === "letter" ? null : (
+          <div className="rl-outline-pane">
+            <Outline />
+          </div>
+        )}
         <section
           // Each mode starts at its own top.
           key={mode}
@@ -224,8 +239,14 @@ function Workspace() {
           <ModePane />
         </section>
         <section className="rl-preview-pane" aria-label="Preview">
-          <Preview />
-          <PageReadout />
+          {mode === "letter" ? (
+            <LetterPreview />
+          ) : (
+            <>
+              <Preview />
+              <PageReadout />
+            </>
+          )}
         </section>
       </main>
       <Drawer
@@ -239,6 +260,10 @@ function Workspace() {
       </Drawer>
       <DeleteDialog />
       <JobDialog />
+      <ImportDialog />
+      <VersionsDialog />
+      <PdfTips />
+      <AiConsent />
       <p id="rl-move-help" hidden>
         Drag, or press Alt with the up or down arrow, to move it.
       </p>
@@ -251,31 +276,32 @@ function Workspace() {
 
 export function Studio() {
   const status = useWorkspaceStore((state) => state.status);
+  const blank = useWorkspaceStore(
+    (state) => state.workspace !== null && model.isBlankWorkspace(state.workspace),
+  );
+  const started = useStudioUi((state) => state.started);
+  // Emptying the resume while working on it must not bring the first screen back.
+  useEffect(() => {
+    if (status !== "ready" || blank) return;
+    setUi({ started: true });
+    // This browser has the only copy, so ask it not to clear that by itself.
+    void navigator.storage?.persist?.().catch(() => {});
+  }, [status, blank]);
   useEffect(() => {
     void useWorkspaceStore.getState().init();
   }, []);
 
-  if (status === "ready") return <Workspace />;
+  if (status === "ready") {
+    return (
+      <>
+        {blank && !started ? <FirstRun /> : <Workspace />}
+        <ImportReview />
+      </>
+    );
+  }
   return (
     <main className="rl-studio-message">
-      {status === "loading" ? (
-        <Loader aria-label="Opening your resume" />
-      ) : (
-        <Stack gap="sm" maw={420}>
-          <Title order={1} size="h3">
-            Your saved resume could not be opened
-          </Title>
-          <Text>
-            It is still stored in this browser and nothing has been changed. The previous editor
-            keeps its own copy.
-          </Text>
-          <div>
-            <Button component={Link} href="/resume">
-              Open the previous editor
-            </Button>
-          </div>
-        </Stack>
-      )}
+      {status === "loading" ? <Loader aria-label="Opening your resume" /> : <Unreadable />}
     </main>
   );
 }

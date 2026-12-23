@@ -4,14 +4,9 @@ import { useMemo, useState } from "react";
 import { Button, Group, Modal, Select, SimpleGrid, Stack, Text } from "@mantine/core";
 import { applyPack, DISCIPLINE_PACKS, proposePack, suggestStage } from "@/lib/disciplines";
 import type { DisciplineId, Stage } from "@/lib/model";
+import { STAGES } from "./stages";
 import { announce } from "./studio-ui";
 import { act, useProfile, useResume } from "./workspace";
-
-const STAGES: { value: Stage; label: string }[] = [
-  { value: "entry", label: "Student or fresh graduate" },
-  { value: "mid", label: "Some years of experience" },
-  { value: "senior", label: "Senior or lead" },
-];
 
 function Proposal({ onClose }: { onClose: () => void }) {
   const profile = useProfile((current) => current);

@@ -6,8 +6,7 @@ import {
   sanitizeDocument,
 } from "@/lib/schema";
 import { LEGACY_STORAGE_PAYLOAD, LEGACY_STORED_DOCUMENT } from "@/lib/schema/legacy-payload.fixture";
-import { buildSampleDocument } from "@/components/landing/sample";
-import { visibleSections } from "@/lib/templates/style-context";
+import { buildSampleDocument, visibleSections } from "@/lib/schema/previous-editor.fixture";
 import { dateNeedsReview } from "./dates";
 import { migrateV1, parseV1Storage, type V1State } from "./migrate-v1";
 import { resolveResume } from "./resolve";

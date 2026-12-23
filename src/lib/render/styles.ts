@@ -7,7 +7,7 @@ import {
   type PointStyle,
   type SectionStyle,
 } from "@/lib/model";
-import { FONT_STACKS, PAGE_SIZES } from "@/lib/templates/style-context";
+import { FONT_STACKS } from "./fonts";
 import { TEMPLATE_SPECS, type SectionTokens, type TemplateSpec } from "./specs";
 
 /**
@@ -18,6 +18,10 @@ import { TEMPLATE_SPECS, type SectionTokens, type TemplateSpec } from "./specs";
 
 export const PX_PER_PT = 96 / 72;
 const SPACING = { compact: 0.7, normal: 1, spacious: 1.35 } as const;
+const PAGE_SIZES = {
+  A4: { width: "210mm", height: "297mm" },
+  Letter: { width: "8.5in", height: "11in" },
+} as const;
 const INK = "#111827";
 
 type Region = "main" | "side";

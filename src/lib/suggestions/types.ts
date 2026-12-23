@@ -26,7 +26,13 @@ export type RuleId =
   | "job-reworded"
   | "job-move-up"
   | "job-add-skill"
-  | "job-missing";
+  | "job-missing"
+  | "ai-wording"
+  | "ai-summary"
+  | "ai-order"
+  | "ai-hide"
+  | "ai-question"
+  | "ai-review";
 
 /** Where a suggestion belongs. Absent when it is about the whole resume. */
 export interface SuggestionTarget {
@@ -40,6 +46,8 @@ export interface SuggestionTarget {
 export type Operation =
   /** Up to three wordings to choose from. */
   | { op: "replaceText"; id: string; options: RichText[] }
+  /** A first paragraph for a section that has none. */
+  | { op: "addText"; sectionId: string; options: RichText[] }
   | { op: "resetText"; id: string }
   | { op: "hide"; id: string }
   /** Shows it and whatever it sits in. */
@@ -48,6 +56,23 @@ export type Operation =
   | { op: "addSkill"; groupId: string; skill: string }
   | { op: "applyPack"; discipline: DisciplineId; stage: Stage }
   | { op: "setDesign"; patch: Partial<Pick<Design, "dateFormat" | "spacing">> };
+
+export type ClaimKind =
+  | "number"
+  | "skill"
+  | "name"
+  /** A qualification, a level or being in charge. */
+  | "standing";
+
+/** Something in a new wording that the user never said, by position in its text. */
+export interface Claim {
+  kind: ClaimKind;
+  text: string;
+  start: number;
+  end: number;
+  /** It is in the profile, but not in the job this wording belongs to. */
+  elsewhere?: true;
+}
 
 export interface Suggestion {
   /** The same problem always gets the same id, so rejecting it lasts. */
@@ -66,6 +91,11 @@ export interface Suggestion {
    */
   question?: string;
   operation?: Operation;
+  /**
+   * For each option of the operation, what the guard could not find in the
+   * profile. An option with any is never accepted in one click.
+   */
+  claims?: Claim[][];
   /** The text it was written for. Accepting does nothing once that changed. */
   basedOn?: string;
 }

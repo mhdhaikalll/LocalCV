@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
-import { Editor } from "@/components/editor/Editor";
+import { Studio } from "@/components/studio/Studio";
 import { SITE_URL } from "@/lib/seo/site";
+
+const description =
+  "Order your resume for your field, tailor a copy to each job post and save a PDF. Everything stays in your browser.";
 
 export const metadata: Metadata = {
   title: "Resume Editor",
-  description:
-    "Edit your resume with live preview, real-time ATS scoring, and 12 parser-safe templates. Everything is saved locally in your browser — no account required.",
+  description,
   alternates: { canonical: "/resume" },
   robots: {
-    // Tool UI, not indexable content; keep the landing page as the entry point.
+    // A tool, not something to read. The landing page is the way in.
     index: false,
     follow: true,
   },
-  openGraph: {
-    url: `${SITE_URL}/resume`,
-    title: "Resume Editor · ResumeLah",
-    description:
-      "Edit your resume with live preview, real-time ATS scoring, and 12 parser-safe templates.",
-  },
+  openGraph: { url: `${SITE_URL}/resume`, title: "Resume Editor · ResumeLah", description },
 };
 
-export default function Home() {
-  return <Editor />;
+export default function ResumePage() {
+  return <Studio />;
 }

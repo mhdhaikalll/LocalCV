@@ -13,40 +13,50 @@ import {
 import {
   IconAlertTriangle,
   IconArrowBackUp,
+  IconArrowLeft,
   IconArrowForwardUp,
   IconChevronDown,
   IconDotsVertical,
   IconDownload,
   IconFileTypePdf,
+  IconInfoCircle,
   IconListDetails,
+  IconMail,
 } from "@tabler/icons-react";
 import { LogoMark } from "@/components/brand/Logo";
-import { ColorSchemeMenuItem, ColorSchemeToggle } from "@/components/editor/ColorSchemeToggle";
-import { printResume } from "@/lib/export/print-resume";
-import { serializeBackup } from "@/lib/model";
+import { downloadText } from "@/lib/export/download";
+import { isBlankWorkspace, serializeBackup } from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { ColorSchemeMenuItem, ColorSchemeToggle } from "./ColorSchemeToggle";
+import { hasLetter } from "./letter/letter-actions";
+import { printPreview } from "./print";
 import { ResumeMenu } from "./resumes/ResumeMenu";
 import { useAnalysis } from "./suggest/analysis";
 import { setUi, showPane, useStudioUi, type Pane } from "./studio-ui";
-import { currentWorkspace, useProfile } from "./workspace";
+import { currentWorkspace, useProfile, useResume } from "./workspace";
 
-function downloadBackup() {
-  const file = new Blob([serializeBackup(currentWorkspace())], { type: "application/json" });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "resumelah-backup.json";
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-const downloadPdf = () => printResume(currentWorkspace().profile.contact.name);
+const downloadBackup = () =>
+  downloadText("resumelah-backup.json", serializeBackup(currentWorkspace()));
 
 function ExportItems() {
+  const inLetter = useStudioUi((state) => state.mode === "letter");
+  const written = useResume(hasLetter);
+  const blank = useWorkspaceStore((state) => isBlankWorkspace(state.workspace!));
   return (
     <>
-      <Menu.Item leftSection={<IconFileTypePdf size={16} />} onClick={downloadPdf}>
-        PDF
+      <Menu.Label>Export</Menu.Label>
+      <Menu.Item
+        leftSection={<IconFileTypePdf size={16} />}
+        disabled={inLetter ? !written : blank}
+        onClick={printPreview}
+      >
+        {inLetter ? "Cover letter as PDF" : "PDF"}
+      </Menu.Item>
+      <Menu.Item
+        leftSection={<IconInfoCircle size={16} />}
+        onClick={() => setUi({ dialog: "pdf-tips" })}
+      >
+        Tips for a clean PDF
       </Menu.Item>
       <Menu.Item leftSection={<IconDownload size={16} />} onClick={downloadBackup}>
         Backup of everything (JSON)
@@ -109,7 +119,11 @@ export function StudioHeader() {
           aria-label="Mode"
           value={mode}
           onChange={(value) => showPane(value as Pane)}
-          data={[...MODES, { value: "check", label: <CheckLabel /> }]}
+          data={[
+            ...MODES,
+            { value: "check", label: <CheckLabel /> },
+            { value: "letter", label: "Letter" },
+          ]}
         />
       </Box>
       <Group gap={2} wrap="nowrap">
@@ -169,7 +183,10 @@ export function StudioHeader() {
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
-            <Menu.Label>Export</Menu.Label>
+            <Menu.Item leftSection={<IconMail size={16} />} onClick={() => showPane("letter")}>
+              Cover letter
+            </Menu.Item>
+            <Menu.Divider />
             <ExportItems />
             <Menu.Divider />
             <ColorSchemeMenuItem />
@@ -183,6 +200,32 @@ export function StudioHeader() {
 /** Phones and narrow windows: one pane at a time, the outline in a sheet. */
 export function PaneTabs() {
   const pane = useStudioUi((state) => state.pane);
+  const inLetter = useStudioUi((state) => state.mode === "letter");
+  if (inLetter) {
+    return (
+      <div className="rl-pane-tabs">
+        <ActionIcon
+          variant="default"
+          className="rl-touch"
+          aria-label="Back to the resume"
+          onClick={() => showPane("write")}
+        >
+          <IconArrowLeft size={18} />
+        </ActionIcon>
+        <SegmentedControl
+          fullWidth
+          className="rl-pane-switch"
+          aria-label="View"
+          value={pane}
+          onChange={(value) => showPane(value as Pane)}
+          data={[
+            { value: "letter", label: "Letter" },
+            { value: "preview", label: "Preview" },
+          ]}
+        />
+      </div>
+    );
+  }
   return (
     <div className="rl-pane-tabs">
       <ActionIcon

@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { WebAnalytics } from "@/components/analytics/WebAnalytics";
 import { SITE } from "@/lib/seo/site";
@@ -90,9 +88,7 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const messages = await getMessages();
-
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${resumeFont.variable} h-full antialiased`} {...mantineHtmlProps}>
       <head>
@@ -103,11 +99,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={buildSiteSchema()} />
       </head>
       <body className="min-h-full">
-        <Providers>
-          <NextIntlClientProvider messages={messages}>
-            {children}
-          </NextIntlClientProvider>
-        </Providers>
+        <Providers>{children}</Providers>
         <WebAnalytics />
       </body>
     </html>
