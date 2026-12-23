@@ -23,6 +23,9 @@
 # production
 /build
 
+# copied from pdfjs-dist by `npm run dev` and `npm run build`
+/public/pdf.worker.min.mjs
+
 # misc
 .DS_Store
 *.pem
@@ -55,5 +58,12 @@ validate-ssrf.mjs.tmp
 skills-lock.json
 /docs
 
-# design review screenshots
-/.impeccable/review
+# design tool: its own records and screenshots
+/.impeccable/*
+
+# written by a VS Code extension
+/.github/modernize
+
+AGENTS.md
+DESIGN.md
+PRODUCTmd
