@@ -2,7 +2,9 @@ import {
   addSection,
   DEFAULT_SECTIONS,
   getResume,
+  headingIn,
   type DisciplineId,
+  type Language,
   type Profile,
   type Resume,
   type SectionPlacement,
@@ -10,7 +12,7 @@ import {
   type Stage,
   type Workspace,
 } from "@/lib/model";
-import { DISCIPLINE_PACKS } from "./packs";
+import { allRecipeSections, packFor } from "./packs";
 import type { SectionRecipe } from "./types";
 
 export interface OutlineRow {
@@ -21,10 +23,15 @@ export interface OutlineRow {
   visible: boolean;
 }
 
-/** What applying a pack would do, to show before the user accepts. */
-export interface PackProposal {
+/** What a resume is made for. */
+export interface PackChoice {
   discipline: DisciplineId;
+  track?: string;
   stage: Stage;
+}
+
+/** What applying a pack would do, to show before the user accepts. */
+export interface PackProposal extends PackChoice {
   before: OutlineRow[];
   after: OutlineRow[];
   added: string[];
@@ -42,19 +49,15 @@ const OTHER_DEFAULT_TITLES: [SectionRole, string][] = [
 
 let defaultTitles: Set<string> | undefined;
 
-/** Whether a heading came from us. One the user wrote is never replaced. */
+/** Whether a heading came from us, in any language. One the user wrote is never replaced. */
 function isDefaultTitle(role: SectionRole, title: string): boolean {
   const key = (r: SectionRole, t: string) => `${r}:${t.trim().toLowerCase()}`;
   defaultTitles ??= new Set([
     ...DEFAULT_SECTIONS.map((section) => key(section.role, section.title)),
     ...OTHER_DEFAULT_TITLES.map(([r, t]) => key(r, t)),
-    ...Object.values(DISCIPLINE_PACKS).flatMap((pack) =>
-      Object.values(pack.recipes).flatMap((recipe) =>
-        recipe.map((section) => key(section.role, section.title)),
-      ),
-    ),
+    ...allRecipeSections().map((section) => key(section.role, section.title)),
   ]);
-  return title.trim() === "" || defaultTitles.has(key(role, title));
+  return title.trim() === "" || defaultTitles.has(key(role, headingIn("en", title)));
 }
 
 type Slot =
@@ -87,7 +90,7 @@ function arrange(profile: Profile, resume: Resume, recipe: SectionRecipe[]): Slo
       const { title } = keep(placement);
       slots.push({
         role: step.role,
-        title: isDefaultTitle(step.role, title) ? step.title : title,
+        title: isDefaultTitle(step.role, title) ? headingIn(resume.language, step.title) : title,
         placement: {
           ...placement,
           region: step.region,
@@ -98,7 +101,8 @@ function arrange(profile: Profile, resume: Resume, recipe: SectionRecipe[]): Slo
       });
     }
     if (existing.length === 0 && !step.optional) {
-      slots.push({ placement: null, role: step.role, title: step.title, recipe: step });
+      const title = headingIn(resume.language, step.title);
+      slots.push({ placement: null, role: step.role, title, recipe: step });
     }
     // Systems are part of skills in recipes that do not list them separately.
     if (step.role === "skills" && !recipe.some((other) => other.role === "systems")) {
@@ -120,8 +124,7 @@ const row = ({ placement, role, title }: Slot): OutlineRow => ({
 export function proposePack(
   profile: Profile,
   resume: Resume,
-  discipline: DisciplineId,
-  stage: Stage,
+  choice: PackChoice,
 ): PackProposal {
   const sections = new Map(profile.sections.map((section) => [section.id, section]));
   const before = resume.layout.flatMap((placement): OutlineRow[] => {
@@ -131,11 +134,12 @@ export function proposePack(
     return [{ sectionId, role: section.role, title, visible }];
   });
 
-  const after = arrange(profile, resume, DISCIPLINE_PACKS[discipline].recipes[stage]).map(row);
+  const after = arrange(profile, resume, packFor(choice).recipes[choice.stage]).map(row);
   const oldTitles = new Map(before.map((item) => [item.sectionId, item.title]));
   return {
-    discipline,
-    stage,
+    discipline: choice.discipline,
+    ...(choice.track ? { track: choice.track } : {}),
+    stage: choice.stage,
     before,
     after,
     added: after.filter((item) => !item.sectionId).map((item) => item.title),
@@ -157,14 +161,13 @@ export function proposePack(
 export function applyPack(
   ws: Workspace,
   resumeId: string,
-  discipline: DisciplineId,
-  stage: Stage,
+  choice: PackChoice,
 ): void {
   const resume = getResume(ws, resumeId);
   if (!resume) return;
 
   // Worked out again rather than taken from the proposal, which may be stale.
-  const slots = arrange(ws.profile, resume, DISCIPLINE_PACKS[discipline].recipes[stage]);
+  const slots = arrange(ws.profile, resume, packFor(choice).recipes[choice.stage]);
   resume.layout = slots.map(({ placement, title, ...slot }) => {
     if (placement) {
       const next: SectionPlacement = { ...placement };
@@ -179,8 +182,33 @@ export function applyPack(
       kind: recipe.kind,
       title: recipe.title,
     })!;
-    return { sectionId, region: recipe.region, visible: true };
+    return {
+      sectionId,
+      region: recipe.region,
+      visible: true,
+      ...(title === recipe.title ? {} : { title }),
+    };
   });
-  resume.discipline = discipline;
-  resume.stage = stage;
+  resume.discipline = choice.discipline;
+  resume.stage = choice.stage;
+  if (choice.track) resume.track = choice.track;
+  else delete resume.track;
+}
+
+/**
+ * Change the language of the headings we gave, on this resume alone. Headings
+ * and text the user wrote stay as they are.
+ */
+export function setLanguage(ws: Workspace, resumeId: string, language: Language): void {
+  const resume = getResume(ws, resumeId);
+  if (!resume) return;
+  resume.language = language;
+  for (const placement of resume.layout) {
+    const section = ws.profile.sections.find(({ id }) => id === placement.sectionId);
+    const title = placement.title ?? section?.title ?? "";
+    if (!section || !title.trim() || !isDefaultTitle(section.role, title)) continue;
+    const next = headingIn(language, title);
+    if (next === section.title) delete placement.title;
+    else placement.title = next;
+  }
 }

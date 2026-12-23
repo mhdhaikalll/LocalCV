@@ -1,5 +1,5 @@
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
-import { fromPlain, type Entry, type SectionRole } from "@/lib/model";
+import { allFieldSpecs } from "@/lib/disciplines";
+import { fromPlain, labelIn, type Entry, type SectionRole } from "@/lib/model";
 import { openingVerb } from "@/lib/suggestions/verbs";
 import { uuid } from "@/lib/uuid";
 import type { Block, Span } from "./blocks";
@@ -36,10 +36,10 @@ let labels: Map<string, { key: string; label: string }> | undefined;
 function fieldFor(label: string): { key: string; label: string } {
   if (!labels) {
     labels = new Map();
-    for (const pack of Object.values(DISCIPLINE_PACKS)) {
-      for (const spec of Object.values(pack.entryFields).flat()) {
-        labels.set(spec.label.toLowerCase(), { key: spec.key, label: spec.label });
-      }
+    for (const { key, label } of allFieldSpecs()) {
+      labels.set(label.toLowerCase(), { key, label });
+      // A resume this app printed in Malay reads back as the same facts.
+      labels.set(labelIn("ms", label).toLowerCase(), { key, label });
     }
     for (const name of ["gpa", "pngk"]) labels.set(name, { key: "cgpa", label: name.toUpperCase() });
     for (const name of ["technologies", "tech", "stack", "tools", "tools used", "technologies used", "built with", "teknologi"]) {

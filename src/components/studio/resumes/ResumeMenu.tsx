@@ -14,7 +14,7 @@ import {
   IconTrash,
   IconUpload,
 } from "@tabler/icons-react";
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { packFor } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type { Resume } from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
@@ -32,7 +32,7 @@ function duplicate(resume: Resume) {
     });
     if (id && resume.coverLetter) model.updateResume(ws, id, { coverLetter: resume.coverLetter });
   });
-  announce(`${name} created`);
+  announce(`${name} created`, "show");
 }
 
 function setArchived(resume: Resume, archived: boolean) {
@@ -41,7 +41,7 @@ function setArchived(resume: Resume, archived: boolean) {
     if (archived) ws.activeResumeId = ws.resumes.find(({ kind }) => kind === "base")!.id;
     else ws.activeResumeId = resume.id;
   });
-  announce(`${resume.name} ${archived ? "archived" : "restored"}`);
+  announce(`${resume.name} ${archived ? "archived" : "restored"}`, "undo");
 }
 
 function RenameForm({ resume, onClose }: { resume: Resume; onClose: () => void }) {
@@ -89,7 +89,7 @@ export function ResumeMenu() {
   const remove = () => {
     const { name, id } = resume;
     act((ws) => model.deleteResume(ws, id));
-    announce(`${name} deleted`);
+    announce(`${name} deleted`, "undo");
     close();
   };
 
@@ -109,7 +109,7 @@ export function ResumeMenu() {
                 {resume.name}
               </Text>
               <Text component="span" size="xs" c="dimmed" truncate visibleFrom="xs">
-                {tailored ? "Tailored" : DISCIPLINE_PACKS[resume.discipline].label}
+                {tailored ? "Tailored" : packFor(resume).label}
               </Text>
             </span>
           </Button>

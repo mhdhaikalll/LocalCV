@@ -1,69 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
-import { formatDate } from "@/lib/cover-letter";
+import { useEffect, useMemo, useRef } from "react";
+import { letterBlocks } from "@/lib/cover-letter";
 import type { ResolvedResume } from "@/lib/model";
-import { headerStyle, pageMetrics, planResume, PX_PER_PT, specOf } from "@/lib/render";
+import { letterPage, planResume, PX_PER_PT, specOf } from "@/lib/render";
 import type { CoverLetter } from "@/lib/schema/cover-letter";
 import { ResumeHeader } from "./ResumeHeader";
 import { SLACK_PX } from "./ResumePages";
 import { usePieceHeights } from "./use-piece-heights";
-
-/** A letter needs more air than a resume, whose margins may be very small. */
-const MIN_MARGIN_PT = 54;
-
-interface Block {
-  id: string;
-  /** Space above, in lines. */
-  gap: number;
-  /** Which control a click in the preview leads to. */
-  edit?: string;
-  style?: CSSProperties;
-  content: ReactNode;
-}
-
-function blocksOf(letter: CoverLetter, name: string): Block[] {
-  const { recipient } = letter;
-  const address = [recipient.name, recipient.title, ...(recipient.address ?? "").split("\n")].filter(
-    (line) => line?.trim(),
-  );
-  const bold = { fontWeight: 600 };
-  return [
-    { id: "date", gap: 1, edit: "letter:date", content: formatDate(letter.date) },
-    ...(address.length
-      ? [
-          {
-            id: "recipient",
-            gap: 1,
-            edit: "letter:recipient",
-            content: address.map((line, i) => <div key={i}>{line}</div>),
-          },
-        ]
-      : []),
-    ...(letter.subject
-      ? [{ id: "subject", gap: 1.2, edit: "letter:subject", style: bold, content: letter.subject }]
-      : []),
-    ...(letter.greeting
-      ? [{ id: "greeting", gap: 1.2, edit: "letter:greeting", content: letter.greeting }]
-      : []),
-    ...letter.paragraphs.flatMap((text, i) =>
-      text.trim()
-        ? [{ id: `paragraph-${i}`, gap: 0.8, edit: `letter:paragraph:${i}`, content: text }]
-        : [],
-    ),
-    {
-      id: "closing",
-      gap: 1.2,
-      edit: "letter:sign-off",
-      content: (
-        <>
-          <div>{letter.signOff}</div>
-          <div style={{ ...bold, marginTop: "1.4em" }}>{letter.signature.trim() || name}</div>
-        </>
-      ),
-    },
-  ];
-}
 
 /**
  * A letter on the same paper as its resume: same letterhead, fonts and page
@@ -80,16 +24,8 @@ export function LetterPages({
 }) {
   const { contact, design } = resume;
   const rootRef = useRef<HTMLDivElement>(null);
-  const page = useMemo(() => {
-    const margins = Math.max(design.margins, MIN_MARGIN_PT);
-    return pageMetrics({
-      ...design,
-      margins,
-      marginY: Math.max(design.marginY ?? design.margins, MIN_MARGIN_PT),
-    });
-  }, [design]);
-  const header = useMemo(() => ({ ...headerStyle(design), photo: false }), [design]);
-  const blocks = useMemo(() => blocksOf(letter, contact.name.trim()), [letter, contact.name]);
+  const { page, header } = useMemo(() => letterPage(design), [design]);
+  const blocks = useMemo(() => letterBlocks(letter, contact.name.trim()), [letter, contact.name]);
   const heights = usePieceHeights(rootRef, useMemo(() => ({ blocks, page, header, contact }), [blocks, page, header, contact]));
 
   const line = page.fontSize * page.lineHeight;
@@ -163,9 +99,19 @@ export function LetterPages({
                 <div
                   data-piece={block.id}
                   data-edit={block.edit}
-                  style={{ whiteSpace: "pre-line", overflowWrap: "anywhere", ...block.style }}
+                  style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}
                 >
-                  {block.content}
+                  {block.lines.map(({ text, strong, gap }, n) => (
+                    <div
+                      key={n}
+                      style={{
+                        fontWeight: strong ? 600 : undefined,
+                        marginTop: gap ? `${gap * line}pt` : undefined,
+                      }}
+                    >
+                      {text}
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}

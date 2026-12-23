@@ -11,9 +11,9 @@ export const SITE_URL = (
 export const SITE = {
   name: "ResumeLah",
   url: SITE_URL,
-  title: "ResumeLah: free resume builder for IT, HR and accounting",
+  title: "ResumeLah: free resume builder for IT, HR, accounting and more",
   description:
-    "Build a resume in the order your field expects, tailor a copy to each job post and save a clean PDF. Free, with no account needed.",
+    "Build a resume in the order your field expects, tailor a copy to each job post and save it as PDF or Word. Free, with no account needed.",
   locale: "en_US",
   language: "en",
   github: "https://github.com/mhdhaikalll/LocalCV",
@@ -25,11 +25,14 @@ export const SITE = {
     "IT resume format",
     "HR resume format",
     "accounting resume format",
+    "marketing resume format",
+    "engineering resume format",
     "resume job description match",
     "ATS-friendly resume",
     "resume builder no account",
     "cover letter from resume",
     "resume PDF",
+    "resume Word",
   ],
 } as const;
 
@@ -40,12 +43,14 @@ export const PRODUCT_FACTS = {
   operatingSystem: "Web browser",
   applicationCategory: "BusinessApplication",
   features: [
-    "Suggested section order for IT, HR and accounting resumes",
+    "Suggested section order for IT, HR, accounting, marketing and engineering resumes",
     "A tailored copy for each job, based on one main resume",
     "Comparison of a resume with a job post",
     "Rule-based writing suggestions",
     "12 adjustable resume templates",
     "PDF with selectable text",
+    "Word (.docx) export",
+    "Section headings in English or Malay",
     "Cover letter drafted from the resume",
     "PDF and Word import, read in the browser",
     "Saved in the browser, with no account",
@@ -66,7 +71,7 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What order should my resume sections be in?",
     answer:
-      "It depends on your field and how far along you are. IT resumes usually put skills near the top and give projects their own section. HR resumes lead with experience, the number of employees supported and the systems used. Accounting resumes put professional qualifications such as ACCA, CPA or MIA high up. ResumeLah suggests an order for each, and you can change it.",
+      "It depends on your field and how far along you are. IT resumes usually put skills near the top and give projects their own section. HR resumes lead with experience, the number of employees supported and the systems used. Accounting resumes put professional qualifications such as ACCA, CPA or MIA high up. Marketing resumes lead with results and campaigns, and engineering resumes with projects and registration. ResumeLah suggests an order for each, and you can change it.",
   },
   {
     question: "How do I tailor my resume to a job?",
@@ -77,6 +82,11 @@ export const FAQS: { question: string; answer: string }[] = [
     question: "What does the resume check measure?",
     answer:
       "It looks at your contact details, how your points are written, the length, the dates, what your field looks for and, if you added one, the job post. The rules are fixed, so the same resume always gets the same score. It does not copy any employer's applicant tracking system (ATS), and a high score is not a promise of an interview.",
+  },
+  {
+    question: "Can I save my resume as a Word file?",
+    answer:
+      "Yes, the resume and the cover letter both save as PDF or Word (.docx). The PDF looks exactly like the preview. The Word file has the same content, order and styling and can be edited, but Word sets its own page breaks, so look through it before you send it.",
   },
   {
     question: "Can applicant tracking systems read these resumes?",
@@ -96,6 +106,6 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "Does ResumeLah work offline?",
     answer:
-      "Once the editor is open, writing, checking and saving a PDF work without a connection. You need one to open the page in the first place.",
+      "Once the editor is open, writing, checking and saving a PDF work without a connection. You need one to open the page in the first place, and the first time you save a Word file.",
   },
 ];

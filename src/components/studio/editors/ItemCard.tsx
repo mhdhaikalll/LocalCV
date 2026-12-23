@@ -48,7 +48,7 @@ export function ItemCard({
 
   const setHidden = (value: boolean) => {
     act((ws, resumeId) => model.setHidden(ws, resumeId, id, value));
-    announce(value ? `${name} hidden in this resume` : `${name} shown`);
+    announce(value ? `${name} hidden in this resume` : `${name} shown`, "undo");
   };
   const onMoveKey = (event: React.KeyboardEvent) => {
     if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
@@ -60,6 +60,7 @@ export function ItemCard({
     <div
       className="rl-item"
       data-sort-item={id}
+      data-restack={id}
       data-hidden={hidden || undefined}
       data-open={open || undefined}
       onFocus={(event) => {

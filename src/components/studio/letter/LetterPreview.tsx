@@ -7,6 +7,7 @@ import { letterBody, wordCount } from "@/lib/cover-letter";
 import { pageMetrics } from "@/lib/render";
 import { LetterPages } from "@/components/resume/LetterPages";
 import { ScaledPage } from "@/components/resume/ScaledPage";
+import { PreviewTools } from "../PreviewTools";
 import { changeAndFocus, setUi, showPane, useStudioUi } from "../studio-ui";
 import { useProfile, useResume } from "../workspace";
 import { hasLetter } from "./letter-actions";
@@ -27,6 +28,7 @@ export function LetterPreview() {
   const design = useDeferredValue(useResume((resume) => resume.design));
   const contact = useDeferredValue(useProfile((profile) => profile.contact));
   const pages = useStudioUi((state) => state.letterPages);
+  const zoom = useStudioUi((state) => state.zoom);
   const rootRef = useRef<HTMLDivElement>(null);
   const page = pageMetrics(design);
   const pageRef = useRef(page);
@@ -55,7 +57,12 @@ export function LetterPreview() {
         }}
       >
         {letter ? (
-          <ScaledPage pageWidthPx={Math.ceil(page.widthPx)} padding={16} background="transparent">
+          <ScaledPage
+            pageWidthPx={Math.ceil(page.widthPx)}
+            zoom={zoom}
+            padding={16}
+            background="transparent"
+          >
             <LetterPages letter={letter} resume={{ contact, design }} onPages={onPages} />
           </ScaledPage>
         ) : (
@@ -71,6 +78,7 @@ export function LetterPreview() {
           <Text size="xs" fw={600} role="status">
             {pages === 1 ? "1 page" : `${pages} pages`}, {wordCount(letterBody(letter))} words
           </Text>
+          <PreviewTools canSave />
         </div>
       ) : null}
     </>

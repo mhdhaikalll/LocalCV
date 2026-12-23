@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { vocabularyFor } from "@/lib/disciplines";
 import * as edit from "@/lib/model/edit";
-import { createWorkspace, fromPlain, resolveResume, type Entry, type Workspace } from "@/lib/model";
+import { createWorkspace, fromPlain, resolveResume, type DisciplineId, type Entry, type Workspace } from "@/lib/model";
 import { matchJob, parseJobPost } from ".";
 import { JOB_POSTS } from "./job-posts.fixture";
 
-const labels = (discipline: "it" | "hr" | "accounting" | "general", text: string) => {
+const labels = (discipline: DisciplineId, text: string) => {
   const vocabulary = vocabularyFor(discipline);
   return vocabulary.find(text).map((match) => vocabulary.terms.get(match.termId)!.label);
 };
-const parse = (discipline: "it" | "hr" | "accounting", text: string) =>
+const parse = (discipline: DisciplineId, text: string) =>
   parseJobPost(text, vocabularyFor(discipline));
 const importance = (job: ReturnType<typeof parse>, id: string) =>
   job.terms.find((term) => term.termId === id)?.importance;
 
 describe("labelled job posts", () => {
   it("has at least five per field", () => {
-    for (const field of ["it", "hr", "accounting"]) {
+    for (const field of ["it", "hr", "accounting", "marketing", "engineering"]) {
       expect(JOB_POSTS.filter((post) => post.discipline === field).length).toBeGreaterThanOrEqual(5);
     }
   });

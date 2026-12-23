@@ -132,4 +132,115 @@ export const accountingPack: DisciplinePack = {
   designs: ["classic", "professional", "minimal", "executive"],
   aiGuidance:
     "The reader is a finance manager or audit partner who values accuracy over flair. Keep figures exactly as given, with their currency. Never name a client the candidate has not named, and never imply a qualification is complete when it is in progress.",
+  tracks: [
+    {
+      id: "audit",
+      label: "Audit",
+      recipes: {
+        mid: [
+          section("summary", "Summary"),
+          section("certifications", "Professional Qualifications"),
+          section("experience", "Experience"),
+          section("engagements", "Audit Engagements"),
+          section("skills", "Accounting Skills & Systems"),
+          section("education", "Education"),
+          optional("languages", "Languages"),
+        ],
+        senior: [
+          section("summary", "Summary"),
+          section("certifications", "Professional Qualifications & Memberships"),
+          section("experience", "Experience"),
+          section("engagements", "Audit Engagements"),
+          section("skills", "Skills & Systems"),
+          section("education", "Education"),
+        ],
+      },
+      entryFields: {
+        experience: [
+          { key: "industry", label: "Client industries", placeholder: "Manufacturing, property, trading" },
+          { key: "size", label: "Largest client", placeholder: "RM250 million revenue" },
+          { key: "standard", label: "Reporting standard", placeholder: "MFRS, MPERS" },
+          { key: "erp", label: "Audit software", placeholder: "CaseWare" },
+        ],
+      },
+      strongVerbs: ["Audited", "Tested", "Identified", "Reviewed", "Planned", "Verified"],
+      metricPrompts: [
+        { question: "How many audits did you work on, and how large were the clients?", about: ["Audit planning", "Working papers", "Substantive testing", "Tests of controls", "Stock take"] },
+        { question: "How many people did you lead on the engagement?", about: ["Audit planning", "Audit reports", "Management letters"] },
+      ],
+      rubric: {
+        add: [
+          {
+            id: "accounting-audit-industry",
+            label: "Roles show who you audited",
+            advice: "Add the industries of your clients, without their names.",
+            weight: 2,
+            check: { type: "field", role: "experience", key: "industry" },
+          },
+        ],
+      },
+      aiGuidance: "This candidate audits. Prefer the type and size of clients, the areas tested and what was found. Describe clients instead of naming them.",
+    },
+    {
+      id: "tax",
+      label: "Tax",
+      entryFields: {
+        experience: [
+          { key: "entities", label: "Entities or clients", placeholder: "35 companies" },
+          { key: "taxes", label: "Taxes covered", placeholder: "Corporate tax, SST, transfer pricing" },
+          { key: "size", label: "Revenue or portfolio size", placeholder: "RM80 million revenue" },
+          { key: "erp", label: "Tax software", placeholder: "e-Filing, SAP" },
+        ],
+      },
+      strongVerbs: ["Filed", "Computed", "Advised", "Reviewed", "Recovered", "Prepared"],
+      metricPrompts: [
+        { question: "How many entities or clients did you file for? Any penalties?", about: ["Form C", "CP204", "LHDN", "Transfer pricing", "Withholding tax", "e-Invoicing"] },
+        { question: "How much tax was saved or recovered, that can be shared?", about: ["Tax planning", "Tax audit", "Capital allowance", "R&D tax credits"] },
+      ],
+      pointPatterns: [
+        {
+          pattern: "Filed {type of return} for {number} entities, {accuracy or timing}",
+          example: "Filed corporate tax returns for 35 companies, all before the deadline and with no penalties",
+        },
+      ],
+      rubric: {
+        drop: ["accounting-size"],
+        add: [
+          {
+            id: "accounting-tax-entities",
+            label: "Roles show how many you filed for",
+            advice: "Add the number of companies or clients whose tax you handled.",
+            weight: 2,
+            check: { type: "field", role: "experience", key: "entities" },
+          },
+        ],
+      },
+      aiGuidance: "This candidate works in tax. Prefer the taxes covered, number of filings and deadlines met. Never suggest that tax was avoided improperly.",
+    },
+    {
+      id: "management",
+      label: "Management Accounting",
+      entryFields: {
+        experience: [
+          { key: "industry", label: "Industry", placeholder: "Manufacturing" },
+          { key: "size", label: "Revenue or portfolio size", placeholder: "RM80 million revenue" },
+          { key: "entities", label: "Entities", placeholder: "4 companies" },
+          { key: "erp", label: "ERP or software", placeholder: "SAP, Power BI" },
+        ],
+      },
+      strongVerbs: ["Analysed", "Forecast", "Budgeted", "Closed", "Reported", "Reduced"],
+      metricPrompts: [
+        { question: "How close was the forecast to the actual figure?", about: ["Management accounts", "Cash flow management", "P&L management"] },
+        { question: "What did the business change because of your analysis?", about: ["Financial analysis", "Profitability analysis", "Cost analysis", "Business partnering", "Pricing analysis"] },
+      ],
+      pointPatterns: [
+        {
+          pattern: "Analysed {cost or margin} for {business}, leading to {decision and amount}",
+          example: "Analysed packaging costs for 3 plants, leading to a supplier change that saved RM180,000 a year",
+        },
+      ],
+      rubric: { drop: ["accounting-confidential"] },
+      aiGuidance: "This candidate informs decisions inside a company. Prefer the decision and its effect over the report itself.",
+    },
+  ],
 };

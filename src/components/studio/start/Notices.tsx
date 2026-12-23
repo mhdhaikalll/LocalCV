@@ -52,9 +52,15 @@ function ExampleNotice() {
   const shown = useWorkspaceStore((state) => isExample(state.workspace!));
   if (!shown) return null;
   return (
-    <Alert color="yellow" radius={0} icon={<IconInfoCircle size={18} />}>
+    <Alert color="yellow" radius={0} className="rl-notice" icon={<IconInfoCircle size={18} />}>
       <div className="rl-alert-row">
-        <Text size="sm">This is an example, about an invented person. Look around and change anything.</Text>
+        <Text size="sm">
+          This is an example
+          <Text span inherit visibleFrom="sm">
+            , about an invented person. Look around and change anything
+          </Text>
+          .
+        </Text>
         <Group gap="xs">
           <Button
             size="compact-sm" className="rl-touch-row"

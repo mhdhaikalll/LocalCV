@@ -1,11 +1,19 @@
 import { buildVocabulary, type Vocabulary } from "@/lib/matching/vocabulary";
 import type { DisciplineId } from "@/lib/model";
 import { accountingVocabulary } from "./accounting";
+import { engineeringVocabulary } from "./engineering";
 import { hrVocabulary } from "./hr";
 import { itVocabulary } from "./it";
+import { marketingVocabulary } from "./marketing";
 import { sharedVocabulary } from "./shared";
 
-const FIELDS = { it: itVocabulary, hr: hrVocabulary, accounting: accountingVocabulary };
+const FIELDS = {
+  it: itVocabulary,
+  hr: hrVocabulary,
+  accounting: accountingVocabulary,
+  marketing: marketingVocabulary,
+  engineering: engineeringVocabulary,
+};
 
 const built = new Map<DisciplineId, Vocabulary>();
 

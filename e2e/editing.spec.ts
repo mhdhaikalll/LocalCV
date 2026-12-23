@@ -122,7 +122,7 @@ test("deleting asks first, and undo brings it back", async ({ page }) => {
   await expect(dialog).toContainText("J1P1");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.locator(".rl-preview-pane li", { hasText: "J1P1" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.locator(".rl-preview-pane li", { hasText: "J1P1" })).toHaveCount(1);
 });
 

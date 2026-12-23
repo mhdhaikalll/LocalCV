@@ -99,7 +99,7 @@ test("what is hidden comes back in one step, and one undo takes it all away", as
   await accept.click();
   await expect(term(page, "SAP")).toContainText("Shown");
   await expect(page.locator(".rl-preview-pane")).toContainText("J1P3");
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(term(page, "SAP")).toContainText("not shown");
   await expect(page.locator(".rl-preview-pane")).not.toContainText("J1P3");
 });
@@ -117,7 +117,7 @@ test("a rejected suggestion stays away, also after a reload", async ({ page }) =
   // Accepting is one step, and so is undoing it.
   await advice.getByRole("button", { name: /^Apply/ }).click();
   await expect(line).toHaveText("Prepared the monthly accounts of 4 firms");
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(line).toHaveText(/^Responsible for preparing/);
 
   await advice.getByRole("button", { name: /^Dismiss/ }).click();
@@ -157,7 +157,7 @@ test("resumes: rename, duplicate, archive, restore, delete and undo", async ({ p
   await choose("Delete resume");
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(resumeMenu(page)).toHaveAccessibleName(/Main resume/);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(resumeMenu(page)).toHaveAccessibleName(/Bank job \(copy\)/);
 
   // The main resume cannot be archived or deleted.

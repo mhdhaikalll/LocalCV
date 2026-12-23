@@ -2,6 +2,7 @@
 
 import { flushSync } from "react-dom";
 import { create } from "zustand";
+import type { PackChoice } from "@/lib/disciplines";
 import type { FoundResume } from "@/lib/import/recognise";
 import type { Resume } from "@/lib/model";
 import type { ResumePlan } from "@/lib/render";
@@ -33,7 +34,7 @@ export interface Review {
   fileName: string;
   found: FoundResume;
   warnings: string[];
-  settings: Pick<Resume, "discipline" | "stage" | "design">;
+  settings: Pick<Resume, "discipline" | "track" | "stage" | "design">;
   /** Resumes it will replace; 0 when there is nothing to lose. */
   replaces: number;
 }
@@ -62,6 +63,12 @@ interface StudioUi {
   notice: Notice | null;
   /** The first-run screen was answered, even if nothing is typed yet. */
   started: boolean;
+  /** Said on screen too, for a moment. */
+  toast: { id: number; text: string; undo: boolean } | null;
+  /** Of the preview. 1 fits the page to its pane. */
+  zoom: number;
+  /** Chosen on the landing page, for the first-run screen to start from. */
+  field: (PackChoice & { name?: string }) | null;
 }
 
 export const useStudioUi = create<StudioUi>(() => ({
@@ -81,6 +88,9 @@ export const useStudioUi = create<StudioUi>(() => ({
   review: null,
   notice: null,
   started: false,
+  toast: null,
+  zoom: 1,
+  field: null,
 }));
 
 export const setUi = useStudioUi.setState;
@@ -93,10 +103,17 @@ export function setOpen(id: string, open: boolean): void {
   setUi((state) => ({ open: { ...state.open, [id]: open } }));
 }
 
-export function announce(message: string): void {
+let toasts = 0;
+
+/**
+ * Tell screen readers what happened. With `show` it is on screen as well, for
+ * changes that are easy to miss; "undo" offers to take the last edit back.
+ */
+export function announce(message: string, show?: "show" | "undo"): void {
   // The same message twice in a row has to be a change to be read again.
   setUi((state) => ({
     announcement: state.announcement === message ? `${message}\u00a0` : message,
+    ...(show ? { toast: { id: ++toasts, text: message, undo: show === "undo" } } : {}),
   }));
 }
 

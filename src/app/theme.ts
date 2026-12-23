@@ -1,94 +1,85 @@
 import { createTheme, virtualColor, type MantineColorsTuple } from "@mantine/core";
 
 /*
- * ResumeLah design system: "calm flat productivity".
+ * ResumeLah on kuih lapis (tokens and the reasons are in styles/tokens.css).
  *
- * Generated with the ui-ux-pro-max skill (product: resume builder / productivity
- * tool, style: Flat Design, typography: Plus Jakarta Sans) and then checked by
- * hand for contrast, since a few of the generated pairs fell short:
- *
- * - Primary actions use teal-700 (#0f766e). Teal-600 with white text is only
- *   3.7:1, so it is kept for borders, rings and large marks.
- * - Dark mode is "warm charcoal": stone-brown surfaces with an amber accent.
- *   `brand` is a virtual colour, teal in light and amber in dark, so every
- *   `color="brand"` and `--mantine-color-brand-*` follows the scheme.
- * - Dark filled controls use amber-500 with dark text (autoContrast), 8:1.
- * - Light neutrals are slate; dark neutrals are warm stone, matching the
- *   surface tokens in globals.css for each scheme.
+ * `brand` is a virtual colour: berry in light, rose in dark, so every
+ * `color="brand"` and `--mantine-color-brand-*` follows the scheme.
+ * - Light filled controls: white on berry-7, 9.4:1.
+ * - Dark filled controls: ink on rose-5, 7.8:1 (autoContrast).
+ * Red is kept for deleting and for errors, nothing else.
  */
 
-const brandTeal: MantineColorsTuple = [
-  "#f0fdfa",
-  "#ccfbf1",
-  "#99f6e4",
-  "#5eead4",
-  "#2dd4bf",
-  "#14b8a6",
-  "#0d9488",
-  "#0f766e",
-  "#115e59",
-  "#134e4a",
+const brandBerry: MantineColorsTuple = [
+  "#fdf1f7",
+  "#fbe3ee",
+  "#f5c3db",
+  "#ec9dc3",
+  "#dd70a5",
+  "#c2478a",
+  "#a02f74",
+  "#7d1f5e",
+  "#5f1747",
+  "#420f31",
 ];
 
-const brandAmber: MantineColorsTuple = [
-  "#fffbeb",
-  "#fef3c7",
-  "#fde68a",
-  "#fcd34d",
-  "#fbbf24",
-  "#f59e0b",
-  "#d97706",
-  "#b45309",
-  "#92400e",
-  "#78350f",
+const brandRose: MantineColorsTuple = [
+  "#fff1f6",
+  "#ffe0ec",
+  "#fcc7db",
+  "#f9afcb",
+  "#f69ebf",
+  "#f38db5",
+  "#dd6f9b",
+  "#b94d7a",
+  "#8e2f58",
+  "#5f1b39",
 ];
 
-const graySlate: MantineColorsTuple = [
-  "#f8fafc",
-  "#f1f5f9",
-  "#e2e8f0",
-  "#cbd5e1",
-  "#94a3b8",
-  "#7c8a9e",
-  "#64748b",
-  "#475569",
-  "#334155",
-  "#1e293b",
+const grayPlum: MantineColorsTuple = [
+  "#faf8fa",
+  "#f4f0f4",
+  "#e8e1e8",
+  "#cdc1cc",
+  "#a899a6",
+  "#837280",
+  "#6c5a69",
+  "#53434f",
+  "#3b2c38",
+  "#2b1a28",
 ];
 
-/* Warm stone greys, so `color="gray"` badges and hovers in dark mode share
-   the charcoal surfaces' hue instead of a cool slate cast. */
-const grayStone: MantineColorsTuple = [
-  "#fafaf9",
-  "#f5f5f4",
-  "#e7e5e4",
-  "#d6d3d1",
-  "#a8a29e",
-  "#8c847d",
-  "#78716c",
-  "#57534e",
-  "#44403c",
-  "#292524",
+const grayAubergine: MantineColorsTuple = [
+  "#faf7fa",
+  "#f3eef3",
+  "#e5dde4",
+  "#d0c5ce",
+  "#aa9ba7",
+  "#8d7c8a",
+  "#756472",
+  "#574755",
+  "#43343f",
+  "#2b2130",
 ];
 
 /*
- * Warm charcoal, ordered light to dark as Mantine expects. This ramp drives
- * every input, select, menu and default border in dark mode.
- * - dark-2 is dimmed text: 7.6:1 on the page surface, 6.8:1 on inputs.
- * - dark-3 is the placeholder: 4.7:1 on an input.
+ * Aubergine, ordered light to dark as Mantine expects. This ramp drives every
+ * input, select, menu and default border in dark mode.
+ * - dark-2 is dimmed text: 7.8:1 on the page surface.
+ * - dark-3 is the placeholder: 4.9:1 on an input.
  * - dark-4 draws input borders: 3:1 on inputs (WCAG 1.4.11).
  */
 const dark: MantineColorsTuple = [
-  "#f5f0eb",
-  "#e0d8d0",
-  "#b3aaa1",
-  "#948b82",
-  "#756c64",
-  "#33302c",
-  "#262321",
-  "#1c1917",
-  "#171412",
-  "#141210",
+  "#f4edf3",
+  "#ddd2db",
+  "#bbabb9",
+  "#9c8a9a",
+  "#7c6a80",
+  "#3a2d3e",
+  "#2b2130",
+  "#211924",
+  "#1b141d",
+  "#150f17",
 ];
 
 const FONT = "var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -99,16 +90,16 @@ export const theme = createTheme({
   autoContrast: true,
   luminanceThreshold: 0.35,
   colors: {
-    brandTeal,
-    brandAmber,
-    brand: virtualColor({ name: "brand", light: "brandTeal", dark: "brandAmber" }),
-    graySlate,
-    grayStone,
-    gray: virtualColor({ name: "gray", light: "graySlate", dark: "grayStone" }),
+    brandBerry,
+    brandRose,
+    brand: virtualColor({ name: "brand", light: "brandBerry", dark: "brandRose" }),
+    grayPlum,
+    grayAubergine,
+    gray: virtualColor({ name: "gray", light: "grayPlum", dark: "grayAubergine" }),
     dark,
   },
   white: "#ffffff",
-  black: "#0f172a",
+  black: "#2b1a28",
   fontFamily: FONT,
   fontFamilyMonospace: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   cursorType: "pointer",
@@ -117,17 +108,17 @@ export const theme = createTheme({
   defaultRadius: "md",
   radius: {
     xs: "4px",
-    sm: "6px",
-    md: "8px",
-    lg: "12px",
-    xl: "16px",
+    sm: "7px",
+    md: "10px",
+    lg: "14px",
+    xl: "20px",
   },
   shadows: {
-    xs: "0 1px 2px rgb(15 23 42 / 0.06)",
-    sm: "0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08)",
-    md: "0 2px 4px rgb(15 23 42 / 0.05), 0 8px 16px -4px rgb(15 23 42 / 0.10)",
-    lg: "0 4px 8px rgb(15 23 42 / 0.05), 0 16px 32px -8px rgb(15 23 42 / 0.14)",
-    xl: "0 8px 16px rgb(15 23 42 / 0.06), 0 28px 56px -12px rgb(15 23 42 / 0.20)",
+    xs: "0 1px 2px rgb(43 15 36 / 0.06)",
+    sm: "0 1px 2px rgb(43 15 36 / 0.06), 0 1px 3px rgb(43 15 36 / 0.08)",
+    md: "0 2px 4px rgb(43 15 36 / 0.05), 0 8px 16px -4px rgb(43 15 36 / 0.10)",
+    lg: "0 4px 8px rgb(43 15 36 / 0.05), 0 16px 32px -8px rgb(43 15 36 / 0.14)",
+    xl: "0 8px 16px rgb(43 15 36 / 0.06), 0 28px 56px -12px rgb(43 15 36 / 0.20)",
   },
   headings: {
     fontFamily: FONT,
@@ -162,8 +153,8 @@ export const theme = createTheme({
     },
     Drawer: {
       defaultProps: {
-        overlayProps: { backgroundOpacity: 0.4, blur: 2 },
-        transitionProps: { duration: 220, timingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        overlayProps: { backgroundOpacity: 0.4, color: "#1a0a17" },
+        transitionProps: { duration: 220, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" },
       },
       classNames: {
         header: "rl-drawer-header",
@@ -175,11 +166,16 @@ export const theme = createTheme({
     Modal: {
       defaultProps: {
         radius: "lg",
-        overlayProps: { backgroundOpacity: 0.45, blur: 2 },
+        overlayProps: { backgroundOpacity: 0.45, color: "#1a0a17" },
+        transitionProps: { transition: "pop", duration: 200, timingFunction: "cubic-bezier(0.23, 1, 0.32, 1)" },
       },
     },
     Menu: {
-      defaultProps: { radius: "md", shadow: "lg" },
+      defaultProps: {
+        radius: "lg",
+        shadow: "lg",
+        transitionProps: { transition: "pop-top-right", duration: 150 },
+      },
     },
     Popover: {
       defaultProps: { radius: "md", shadow: "lg" },

@@ -1,4 +1,4 @@
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { DISCIPLINE_PACKS, packFor, trackOf } from "@/lib/disciplines";
 import type { Message } from "./provider";
 import type { AiRequest, AiTask } from "./tasks";
 
@@ -33,9 +33,9 @@ export function frameUntrusted(data: unknown): string {
 }
 
 const patterns = (request: AiRequest) =>
-  DISCIPLINE_PACKS[request.discipline].pointPatterns.map(({ pattern }) => `- ${pattern}`).join("\n");
+  packFor(request).pointPatterns.map(({ pattern }) => `- ${pattern}`).join("\n");
 
-const verbs = (request: AiRequest) => DISCIPLINE_PACKS[request.discipline].verbs.strong.join(", ");
+const verbs = (request: AiRequest) => packFor(request).verbs.strong.join(", ");
 
 const TASKS: { [T in AiTask]: (request: Extract<AiRequest, { task: T }>) => string } = {
   point: (request) => `Reword one resume point in up to 3 different ways.
@@ -54,7 +54,7 @@ Return {"options": ["..."]}.`,
 - Never ask for something the entry already says, and never suggest an answer.
 - Do not ask for names of people, personal data or anything confidential.
 - Questions people in this field can usually answer:
-${DISCIPLINE_PACKS[request.discipline].metricPrompts.map(({ question }) => `- ${question}`).join("\n")}
+${packFor(request).metricPrompts.map(({ question }) => `- ${question}`).join("\n")}
 Return {"questions": [{"point": "p1", "question": "..."}]}.`,
 
   summary: () => `Write a resume summary in up to 3 different ways.
@@ -93,9 +93,13 @@ Return {"paragraphs": ["..."]}.`,
 };
 
 export function buildMessages(request: AiRequest): Message[] {
-  const { task, discipline, stage, ...data } = request;
-  const pack = DISCIPLINE_PACKS[discipline];
-  const field = discipline === "general" ? "" : ` in ${pack.label}`;
+  const { task, discipline, track, stage, ...data } = request;
+  const pack = packFor({ discipline, track });
+  const speciality = trackOf({ discipline, track })?.label;
+  const field =
+    discipline === "general"
+      ? ""
+      : ` in ${DISCIPLINE_PACKS[discipline].label}${speciality ? `, ${speciality}` : ""}`;
   const instructions = (TASKS[task] as (request: AiRequest) => string)(request);
   return [
     {

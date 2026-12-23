@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ResumeLah">
-  <rect width="512" height="512" rx="112" fill="#2b6469"/>
-  <rect x="150" y="104" width="212" height="304" rx="24" fill="#ffffff"/>
-  <rect x="182" y="150" width="92" height="22" rx="11" fill="#478f94"/>
-  <rect x="182" y="192" width="148" height="12" rx="6" fill="#b9d9d9"/>
-  <rect x="182" y="218" width="148" height="12" rx="6" fill="#b9d9d9"/>
-  <rect x="182" y="260" width="60" height="14" rx="7" fill="#478f94"/>
-  <rect x="182" y="288" width="148" height="10" rx="5" fill="#dcecec"/>
-  <rect x="182" y="310" width="132" height="10" rx="5" fill="#dcecec"/>
-  <rect x="182" y="332" width="148" height="10" rx="5" fill="#dcecec"/>
-  <circle cx="356" cy="356" r="60" fill="#478f94"/>
-  <path d="M330 356l18 18 34-36" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="ResumeLah">
+  <rect width="32" height="32" rx="7" fill="#2a0f24"/>
+  <rect x="6" y="6.5" width="17" height="4.75" fill="#f789ae"/>
+  <rect x="6" y="11.25" width="17" height="4.75" fill="#fdf3f7"/>
+  <rect x="10" y="16" width="17" height="4.75" fill="#79c76f"/>
+  <rect x="6" y="20.75" width="17" height="4.75" fill="#f8cf52"/>
 </svg>

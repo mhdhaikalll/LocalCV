@@ -73,4 +73,27 @@ export interface DisciplinePack {
   designs: TemplateId[];
   /** Added to the AI system prompt for this field. */
   aiGuidance: string;
+  tracks?: Track[];
+}
+
+/**
+ * A speciality within a field. It only says what differs from the field, and
+ * everything it leaves out stays the field's own. The vocabulary is shared, since
+ * someone in payroll still has to match a post that mentions recruitment.
+ */
+export interface Track {
+  id: string;
+  label: string;
+  /** In place of the field's, for the stages given. */
+  recipes?: Partial<Record<Stage, SectionRecipe[]>>;
+  /** In place of the field's, for the sections given. */
+  entryFields?: Partial<Record<SectionRole, FieldSpec[]>>;
+  /** These come before the field's own. */
+  strongVerbs?: string[];
+  metricPrompts?: MetricPrompt[];
+  pointPatterns?: PointPattern[];
+  rubric?: { add?: RubricRule[]; drop?: string[] };
+  designs?: TemplateId[];
+  /** Said after the field's own. */
+  aiGuidance?: string;
 }

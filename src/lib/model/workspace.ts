@@ -41,6 +41,7 @@ export function createBaseResume(profile: Profile, name = BASE_RESUME_NAME): Res
     createdAt: new Date().toISOString(),
     discipline: "general",
     stage: "mid",
+    language: "en",
     layout: profile.sections.map((section) => ({
       sectionId: section.id,
       region: "main",

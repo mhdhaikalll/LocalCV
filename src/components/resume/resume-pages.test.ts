@@ -15,7 +15,6 @@ function draw(ws: Workspace): Document {
   const html = renderToStaticMarkup(
     createElement(ResumePages, {
       layout: layoutResume(resolved),
-      dateFormat: resolved.design.dateFormat,
     }),
   );
   return new DOMParser().parseFromString(html, "text/html");

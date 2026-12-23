@@ -11,7 +11,7 @@ import type { ExamplePage } from "./example-page";
  */
 export function ResumeFrame({ page, ariaLabel }: { page: ExamplePage; ariaLabel: string }) {
   const { ref, width } = useElementSize();
-  const { layout, resolved } = page;
+  const { layout } = page;
   const { widthPx, heightPx } = layout.page;
   return (
     <Box
@@ -30,7 +30,7 @@ export function ResumeFrame({ page, ariaLabel }: { page: ExamplePage; ariaLabel:
           transformOrigin: "top left",
         }}
       >
-        <ResumePages layout={layout} dateFormat={resolved.design.dateFormat} />
+        <ResumePages layout={layout} />
       </Box>
     </Box>
   );

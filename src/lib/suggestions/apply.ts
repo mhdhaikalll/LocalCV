@@ -84,7 +84,7 @@ export function applySuggestion(
       return true;
     }
     case "applyPack":
-      applyPack(ws, resumeId, operation.discipline, operation.stage);
+      applyPack(ws, resumeId, operation);
       return true;
     case "setDesign":
       model.updateDesign(ws, resumeId, operation.patch);

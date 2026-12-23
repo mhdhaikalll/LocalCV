@@ -87,7 +87,12 @@ export function startDragSort(
     row.style.transform = "";
     delete row.dataset.dragging;
     document.body.style.userSelect = "";
-    if (commit && active && target) onDrop(target);
+    if (commit && active && target) {
+      // It is where the pointer let go, so it must not slide in from its old place.
+      row.dataset.dropped = "";
+      onDrop(target);
+      requestAnimationFrame(() => delete row.dataset.dropped);
+    }
   };
   const onMove = (move: PointerEvent) => {
     if (move.pointerId !== pointerId) return;

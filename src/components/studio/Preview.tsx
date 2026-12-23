@@ -71,6 +71,7 @@ export function Preview() {
     () => layoutOf(resolveResume(workspace.profile, resume)),
     [layoutOf, workspace.profile, resume],
   );
+  const zoom = useStudioUi((state) => state.zoom);
   const rootRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef(layout);
   useEffect(() => {
@@ -125,8 +126,13 @@ export function Preview() {
         editFrom(event.target as Element);
       }}
     >
-      <ScaledPage pageWidthPx={Math.ceil(layout.page.widthPx)} padding={16} background="transparent">
-        <Pages layout={layout} dateFormat={resume.design.dateFormat} onReport={onReport} />
+      <ScaledPage
+        pageWidthPx={Math.ceil(layout.page.widthPx)}
+        zoom={zoom}
+        padding={16}
+        background="transparent"
+      >
+        <Pages layout={layout} onReport={onReport} />
       </ScaledPage>
     </div>
   );

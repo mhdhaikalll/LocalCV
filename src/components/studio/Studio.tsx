@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import {
   Alert,
   Button,
   Drawer,
   Group,
-  Loader,
   Modal,
   Stack,
   Text,
@@ -30,11 +29,17 @@ import { JobDialog } from "./resumes/JobDialog";
 import { FirstRun } from "./start/FirstRun";
 import { ImportDialog } from "./start/ImportFile";
 import { ImportReview } from "./start/ImportReview";
+import { followStartChoice } from "./start/begin";
 import { Notices } from "./start/Notices";
 import { PdfTips } from "./start/PdfTips";
 import { Unreadable } from "./start/Unreadable";
 import { VersionsDialog } from "./start/Versions";
+import { PreviewTools } from "./PreviewTools";
+import { SectionSteps, SectionStrip } from "./SectionNav";
+import { startSheetDrag } from "./sheet-drag";
 import { PaneTabs, StudioHeader } from "./StudioHeader";
+import { StudioSkeleton } from "./StudioSkeleton";
+import { Toast } from "./Toast";
 import { announce, registerFocus, setUi, useStudioUi, type Mode } from "./studio-ui";
 import { startAnalysis } from "./suggest/analysis";
 import { TailorPanel } from "./tailor/TailorPanel";
@@ -99,13 +104,13 @@ function DeleteDialog() {
         ? model.updatePlacement(ws, resumeId, deleting.id, { visible: false })
         : model.setHidden(ws, resumeId, deleting.id, true),
     );
-    announce(`${deleting.label} hidden in this resume`);
+    announce(`${deleting.label} hidden in this resume`, "undo");
     close();
   };
   const remove = () => {
     if (!deleting) return;
     act((ws) => model.deleteForever(ws, deleting.id));
-    announce(`${deleting.label} deleted`);
+    announce(`${deleting.label} deleted`, "undo");
     close();
   };
 
@@ -140,13 +145,15 @@ function WritePane() {
   if (section) return <SectionEditor key={section.id} section={section} />;
   return (
     <>
-      <div className="rl-section-bar">
+      <div className="rl-section-bar rl-contact-bar">
+        <span className="rl-swatch" data-layer="santan" />
         <Title order={2} className="rl-pane-heading">
           Contact
         </Title>
       </div>
       <div className="rl-section-body">
         <ContactEditor />
+        <SectionSteps />
       </div>
     </>
   );
@@ -154,11 +161,12 @@ function WritePane() {
 
 function PageReadout() {
   const plan = useStudioUi((state) => state.plan);
+  const blank = useWorkspaceStore((state) => model.isBlankWorkspace(state.workspace!));
   if (!plan) return null;
   const { pageCount, lastPageFill, oversized } = plan;
   return (
     <div className="rl-page-readout">
-      <Text size="xs" fw={600} role="status">
+      <Text size="sm" fw={600} role="status">
         {pageCount === 1
           ? `1 page, ${lastPageFill}% full`
           : `${pageCount} pages, last one ${lastPageFill}% full`}
@@ -172,16 +180,25 @@ function PageReadout() {
           The last page is nearly empty. Smaller margins or spacing may remove it.
         </Text>
       ) : null}
+      <PreviewTools canSave={!blank} />
     </div>
   );
 }
 
 /** Ctrl/Cmd+Z outside a text field, where the browser's own undo applies. */
-function useUndoKeys() {
+function useShortcuts() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
+      if (key === "s" && !event.shiftKey) {
+        // A habit that would otherwise save this page as a web page.
+        event.preventDefault();
+        if (useWorkspaceStore.getState().save.status !== "error") {
+          announce("Saved in this browser. It saves by itself as you type.", "show");
+        }
+        return;
+      }
       if (key !== "z" && key !== "y") return;
       const target = event.target as HTMLElement | null;
       if (target?.isContentEditable || target?.closest("input, textarea, select")) return;
@@ -209,7 +226,7 @@ function Workspace() {
   const outlineOpen = useStudioUi((state) => state.outlineOpen);
   const { Pane: ModePane } = PANES[mode];
   const announcement = useStudioUi((state) => state.announcement);
-  useUndoKeys();
+  useShortcuts();
   useEffect(startAnalysis, []);
   useEffect(startAi, []);
 
@@ -219,7 +236,7 @@ function Workspace() {
       <StudioHeader />
       <SaveProblem />
       <Notices />
-      <PaneTabs />
+      {pane === "write" || pane === "design" ? <SectionStrip /> : null}
       <main className="rl-studio-panes">
         {mode === "letter" ? null : (
           <div className="rl-outline-pane">
@@ -249,12 +266,16 @@ function Workspace() {
           )}
         </section>
       </main>
+      <PaneTabs />
+      <Toast />
       <Drawer
         opened={outlineOpen}
         onClose={() => setUi({ outlineOpen: false })}
         title="Sections"
-        position="left"
-        size="min(88vw, 340px)"
+        position="bottom"
+        size="min(85dvh, 640px)"
+        classNames={{ content: "rl-drawer-content rl-sheet" }}
+        onPointerDown={(event) => startSheetDrag(event, () => setUi({ outlineOpen: false }))}
       >
         {outlineOpen ? <Outline /> : null}
       </Drawer>
@@ -280,6 +301,7 @@ export function Studio() {
     (state) => state.workspace !== null && model.isBlankWorkspace(state.workspace),
   );
   const started = useStudioUi((state) => state.started);
+  const [arrived, setArrived] = useState(false);
   // Emptying the resume while working on it must not bring the first screen back.
   useEffect(() => {
     if (status !== "ready" || blank) return;
@@ -288,10 +310,14 @@ export function Studio() {
     void navigator.storage?.persist?.().catch(() => {});
   }, [status, blank]);
   useEffect(() => {
-    void useWorkspaceStore.getState().init();
+    void useWorkspaceStore
+      .getState()
+      .init()
+      .then(followStartChoice)
+      .finally(() => setArrived(true));
   }, []);
 
-  if (status === "ready") {
+  if (status === "ready" && arrived) {
     return (
       <>
         {blank && !started ? <FirstRun /> : <Workspace />}
@@ -299,9 +325,10 @@ export function Studio() {
       </>
     );
   }
+  if (status !== "failed") return <StudioSkeleton />;
   return (
     <main className="rl-studio-message">
-      {status === "loading" ? <Loader aria-label="Opening your resume" /> : <Unreadable />}
+      <Unreadable />
     </main>
   );
 }

@@ -3,7 +3,7 @@
 import { memo, useState } from "react";
 import { Button, Checkbox, SimpleGrid, Stack } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { packFor } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type { Entry, SectionRole } from "@/lib/model";
 import { entryLabels, itemFocusKey } from "../items";
@@ -27,8 +27,8 @@ function setField(entry: Entry, key: string, label: string, value: string) {
 
 /** Facts a field of work cares about, plus any the entry already has. */
 function EntryFields({ entry, role }: { entry: Entry; role: SectionRole }) {
-  const discipline = useResume((resume) => resume.discipline);
-  const suggested = DISCIPLINE_PACKS[discipline].entryFields[role] ?? [];
+  const pack = useResume(packFor);
+  const suggested = pack.entryFields[role] ?? [];
   const known = new Set(suggested.map((field) => field.key));
   const fields = [
     ...suggested,

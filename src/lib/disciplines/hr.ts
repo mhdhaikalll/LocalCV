@@ -123,4 +123,104 @@ export const hrPack: DisciplinePack = {
   designs: ["professional", "classic", "modern", "executive"],
   aiGuidance:
     "The reader is an HR manager. Show scale through headcount and outcomes for people. Never name an employee, give an individual's salary, or describe a case so that someone could be recognised.",
+  tracks: [
+    {
+      id: "generalist",
+      label: "HR Generalist",
+      aiGuidance: "This candidate covers all of HR. Show range, with one result for each area.",
+    },
+    {
+      id: "recruitment",
+      label: "Recruitment",
+      recipes: {
+        mid: [
+          section("summary", "Summary"),
+          section("skills", "Core Competencies"),
+          section("experience", "Experience"),
+          section("systems", "Recruitment Systems"),
+          section("education", "Education"),
+          optional("certifications", "Certifications"),
+          section("languages", "Languages"),
+        ],
+      },
+      entryFields: {
+        experience: [
+          { key: "roles-filled", label: "Roles filled", placeholder: "45 a year" },
+          { key: "hiring-areas", label: "Hiring areas", placeholder: "Engineering, sales and plant" },
+          { key: "ats", label: "Recruitment system", placeholder: "Workday, JobStreet" },
+          { key: "sites", label: "Sites or countries", placeholder: "Malaysia and Singapore" },
+        ],
+      },
+      strongVerbs: ["Recruited", "Sourced", "Filled", "Screened", "Negotiated", "Partnered"],
+      metricPrompts: [
+        { question: "How many roles did you fill, and in how long?", about: ["Screening", "Interviewing", "Job postings", "Employee referrals", "Offer negotiation"] },
+        { question: "What share of offers were accepted, or of hires stayed a year?", about: ["Offer negotiation", "Quality of hire", "Candidate experience", "Closing candidates"] },
+      ],
+      rubric: {
+        drop: ["hr-headcount", "hr-certifications"],
+        add: [
+          {
+            id: "hr-recruitment-filled",
+            label: "Roles show how much you hired",
+            advice: "Add how many roles you filled, and over what time. It is the first thing a hiring team looks for.",
+            weight: 3,
+            check: { type: "field", role: "experience", key: "roles-filled" },
+          },
+        ],
+      },
+      aiGuidance: "This candidate hires people. Prefer roles filled, time to hire and offer acceptance. Never name a candidate.",
+    },
+    {
+      id: "payroll",
+      label: "Payroll & Benefits",
+      recipes: {
+        entry: [
+          section("summary", "Summary"),
+          section("education", "Education"),
+          section("experience", "Internships & Experience"),
+          section("skills", "HR Skills & Systems"),
+          section("certifications", "Certifications"),
+          optional("activities", "Leadership & Activities"),
+          optional("languages", "Languages"),
+        ],
+        mid: [
+          section("summary", "Summary"),
+          section("skills", "Core Competencies"),
+          section("systems", "Payroll & HR Systems"),
+          section("experience", "Experience"),
+          section("certifications", "Certifications"),
+          section("education", "Education"),
+          optional("languages", "Languages"),
+        ],
+        senior: [
+          section("summary", "Summary"),
+          section("experience", "Experience"),
+          section("skills", "Core Competencies"),
+          section("systems", "Payroll & HR Systems"),
+          section("certifications", "Certifications & Memberships"),
+          section("education", "Education"),
+          optional("languages", "Languages"),
+        ],
+      },
+      entryFields: {
+        experience: [
+          { key: "headcount", label: "Employees on payroll", placeholder: "850 employees" },
+          { key: "entities", label: "Entities or countries", placeholder: "4 entities in 2 countries" },
+          { key: "hris", label: "Payroll system", placeholder: "SAP SuccessFactors" },
+        ],
+      },
+      strongVerbs: ["Processed", "Administered", "Reconciled", "Submitted", "Corrected", "Automated"],
+      metricPrompts: [
+        { question: "How many employees were on the payroll, and was it always on time?", about: ["EPF", "SOCSO", "PCB", "EA forms", "Leave management", "Attendance tracking"] },
+        { question: "How many errors were there, before and after?", about: ["Payroll", "Statutory contributions", "Compensation and benefits"] },
+      ],
+      pointPatterns: [
+        {
+          pattern: "Processed payroll for {number} employees in {number} entities, with {accuracy or timing}",
+          example: "Processed monthly payroll for 850 employees in 4 entities, with every EPF and PCB filing on time",
+        },
+      ],
+      aiGuidance: "This candidate runs payroll. Prefer accuracy, deadlines, headcount and statutory filings. Never state what one person was paid.",
+    },
+  ],
 };

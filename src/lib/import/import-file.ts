@@ -4,6 +4,7 @@ import {
   createBaseResume,
   fromPlain,
   parseBackup,
+  type Language,
   type Resume,
   type Section,
   type Workspace,
@@ -23,6 +24,14 @@ export type ImportedFile =
 export const IMPORT_ACCEPT =
   ".pdf,.docx,.json,application/pdf,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+const MALAY =
+  /\b(?:ringkasan|objektif|profil|tentang saya|pencapaian|pengalaman|pekerjaan|latihan industri|pendidikan|kelayakan|kelulusan|projek|kemahiran|kepakaran|sijil|pensijilan|keahlian|kokurikulum|aktiviti|sukarelawan|anugerah|bahasa|minat|hobi|rujukan|maklumat)\b/i;
+
+/** Malay when most headings are, so the ones we set match the ones in the file. */
+function languageOf(titles: string[]): Language {
+  return titles.filter((title) => MALAY.test(title)).length * 2 > titles.length ? "ms" : "en";
+}
+
 const LEFTOVER_TITLE = "Other text from the file";
 
 /**
@@ -32,7 +41,7 @@ const LEFTOVER_TITLE = "Other text from the file";
  */
 export function workspaceFromFound(
   { contact, sections, leftover }: FoundResume,
-  current: Pick<Resume, "discipline" | "stage" | "design">,
+  current: Pick<Resume, "discipline" | "track" | "stage" | "design">,
 ): Workspace {
   const read = sections.flatMap((found) => readSection(found) ?? []);
   const rest: Section[] = leftover.length
@@ -46,7 +55,8 @@ export function workspaceFromFound(
   // Styles set on single sections belong to sections that are now gone.
   base.design = structuredClone({ ...current.design, sections: {}, entries: {}, points: {} });
   const workspace: Workspace = { version: 2, profile, resumes: [base], activeResumeId: base.id };
-  applyPack(workspace, base.id, current.discipline, current.stage);
+  base.language = languageOf(sections.map(({ title }) => title));
+  applyPack(workspace, base.id, current);
   return workspace;
 }
 

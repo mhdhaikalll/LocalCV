@@ -13,11 +13,13 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconArrowDown, IconArrowUp, IconCircleCheckFilled } from "@tabler/icons-react";
+import { setLanguage } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type {
   ContactKey,
   Design,
   EntryStyle,
+  Language,
   PointStyle,
   Section,
   SectionStyle,
@@ -102,6 +104,7 @@ function TemplatePicker({ current }: { current: string }) {
 
 function ResumeControls() {
   const design = useResume((resume) => resume.design);
+  const language = useResume((resume) => resume.language);
   const spec = specOf(design);
   const fonts = Object.keys(FONT_STACKS);
   return (
@@ -203,14 +206,32 @@ function ResumeControls() {
           allowDeselect={false}
           data={[
             { value: "as-typed", label: "As typed" },
-            { value: "month-year", label: "Mar 2021" },
+            { value: "month-year", label: language === "ms" ? "Mac 2021" : "Mar 2021" },
             { value: "numeric", label: "03/2021" },
             { value: "year", label: "2021" },
           ]}
           value={design.dateFormat}
           onChange={(value) => value && setDesign({ dateFormat: value as Design["dateFormat"] })}
         />
+        <Select
+          label="Language of headings"
+          allowDeselect={false}
+          data={[
+            { value: "en", label: "English" },
+            { value: "ms", label: "Bahasa Malaysia" },
+          ]}
+          value={language}
+          onChange={(value) =>
+            value && act((ws, resumeId) => setLanguage(ws, resumeId, value as Language))
+          }
+        />
       </SimpleGrid>
+      {language === "ms" ? (
+        <Text size="xs" c="dimmed">
+          Changes the headings and labels ResumeLah prints, not what you wrote. For Malay month
+          names, set Dates to “Mac 2021”.
+        </Text>
+      ) : null}
     </Stack>
   );
 }

@@ -2,9 +2,18 @@ import * as model from "@/lib/model";
 import type { Resume } from "@/lib/model";
 import { regionOf, specOf } from "@/lib/render";
 import { act, currentResume } from "./workspace";
-import { announce, changeAndFocus, focusOn } from "./studio-ui";
+import { announce, changeAndFocus, focusOn, setUi, showPane, useStudioUi } from "./studio-ui";
 
 export type Region = "main" | "side";
+
+/** Open a section, or its style when designing, from its top. */
+export function openSection(sectionId: string): void {
+  const designing = useStudioUi.getState().mode === "design";
+  setUi({ target: { sectionId }, outlineOpen: false });
+  if (designing) setUi({ scope: sectionId === "contact" ? "header" : "target" });
+  showPane(designing ? "design" : "write");
+  requestAnimationFrame(() => document.querySelector(".rl-edit-pane")?.scrollTo(0, 0));
+}
 
 /** Sections by the column they print in, in order. */
 export function outlineColumns(resume: Resume): { region: Region; ids: string[] }[] {

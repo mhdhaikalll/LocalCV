@@ -232,7 +232,7 @@ function Paragraphs({ letter, resolved }: { letter: CoverLetter; resolved: model
       () => changeLetter({ paragraphs: paragraphs.filter((_, i) => i !== index) }),
       `letter:paragraph:${Math.max(0, index - 1)}`,
     );
-    announce(`Paragraph ${index + 1} removed`);
+    announce(`Paragraph ${index + 1} removed`, "undo");
   };
   return (
     <Stack gap="sm">
@@ -351,10 +351,10 @@ function CopyText({ letter }: { letter: CoverLetter }) {
         coverLetterToText(letter, currentWorkspace().profile.contact.name),
       );
       setState("done");
-      announce("Letter copied");
+      announce("Letter copied", "show");
     } catch {
       setState("failed");
-      announce("The browser did not allow copying. Select the text in the preview instead.");
+      announce("The browser did not allow copying. Select the text in the preview instead.", "show");
     }
     setTimeout(() => setState("idle"), 2500);
   };
@@ -430,7 +430,7 @@ function Editor({ letter }: { letter: CoverLetter }) {
           leftSection={<IconTrash size={15} />}
           onClick={() => {
             changeAndFocus(deleteLetter, "pane");
-            announce("Letter deleted. Undo brings it back.");
+            announce("Letter deleted. Undo brings it back.", "undo");
           }}
         >
           Delete letter

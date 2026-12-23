@@ -1,4 +1,4 @@
-import { suggestStage } from "@/lib/disciplines";
+import { suggestStage, trackOf } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type { Profile, ResolvedResume, Resume } from "@/lib/model";
 import {
@@ -98,7 +98,12 @@ function readOptions(
   return options.sort((a, b) => Number(a.claims.length > 0) - Number(b.claims.length > 0)).slice(0, MAX_OPTIONS);
 }
 
-const common = ({ resume }: PrepareInput) => ({ discipline: resume.discipline, stage: resume.stage });
+const common = ({ resume }: PrepareInput) => ({
+  discipline: resume.discipline,
+  // By id from our own list, never whatever an imported file put there.
+  ...(trackOf(resume) ? { track: resume.track } : {}),
+  stage: resume.stage,
+});
 
 /** Lines of the job post that ask for something, or only those a line of the resume answers. */
 function requirementsFor({ profile, resolved }: PrepareInput, { hide }: Redactor, lineId?: string): string[] {

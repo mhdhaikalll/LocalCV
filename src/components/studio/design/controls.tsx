@@ -128,6 +128,7 @@ export function Colour({
     <ColorInput
       label={label}
       format="hex"
+      eyeDropperButtonProps={{ "aria-label": `Pick from the screen: ${label}` }}
       value={value}
       // Half-typed values are not colours yet.
       onChange={(next) => /^#[0-9a-f]{6}$/i.test(next) && onChange(next)}

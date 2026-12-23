@@ -7,7 +7,7 @@ import { theme } from "./theme";
  * Mantine lives in a client boundary so the theme object is imported here, not
  * serialized across from the server layout. Serialization would drop the
  * non-enumerable markers on `virtualColor`, and the brand colour would stop
- * switching between teal (light) and amber (dark).
+ * switching between berry (light) and rose (dark).
  */
 export function Providers({ children }: { children: React.ReactNode }) {
   return (

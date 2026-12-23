@@ -1,0 +1,236 @@
+/* Arial, sized to take the same room as Atkinson Hyperlegible Next, so text does
+   not move when the real font arrives. Measured from the font file (weight 400)
+   with the routine Next uses for local fonts. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next Fallback";
+  src: local("Arial");
+  ascent-override: 99.04%;
+  descent-override: 31.8%;
+  line-gap-override: 0%;
+  size-adjust: 99.36%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary-ring) 30%, transparent);
+}
+
+:root {
+  accent-color: var(--color-primary);
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+input,
+textarea,
+[contenteditable] {
+  caret-color: var(--color-primary-ring);
+}
+
+/* Mantine draws Paper/Card borders from its own ramp; route them through the
+   app's border token so cards and panes share one edge colour. */
+:root[data-mantine-color-scheme] :where(.mantine-Paper-root, .mantine-Card-root) {
+  --paper-border-color: var(--color-border);
+}
+
+/* One focus treatment everywhere, visible on both schemes. */
+:root :where(a, button, [role="button"], input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary-ring);
+  outline-offset: 2px;
+}
+
+/* A press is felt at once, and only where something can be pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  :root :where(.mantine-Button-root, .mantine-ActionIcon-root, .lapis-press) {
+    transition:
+      transform 150ms var(--ease-out),
+      background-color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
+  }
+  :root :where(.mantine-Button-root, .mantine-ActionIcon-root, .lapis-press):active:not(:disabled, [data-disabled]) {
+    transform: scale(0.97);
+  }
+}
+
+/* Disabled subtle controls (undo/redo, unavailable tools) fade instead of
+   gaining a filled background, which read as a selected state. */
+:root :where(.mantine-ActionIcon-root, .mantine-Button-root)[data-variant="subtle"]:where(:disabled, [data-disabled]) {
+  background: transparent;
+  opacity: 0.45;
+}
+
+/* Colour-scheme toggle: both icons render, CSS shows the one that fits, so
+   the server markup matches the first client render in either scheme. */
+[data-mantine-color-scheme="light"] .rl-scheme-sun,
+[data-mantine-color-scheme="dark"] .rl-scheme-moon {
+  display: none;
+}
+
+/* ---- Brand ---- */
+.rl-logo {
+  display: block;
+  flex-shrink: 0;
+}
+
+.rl-wordmark {
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-heading);
+  white-space: nowrap;
+}
+
+.rl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--color-heading);
+  color: var(--color-surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 150ms var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* The sheets of paper. White with dark ink in both schemes, like the PDF. */
+.resume-pages {
+  text-align: left;
+  /* The same letter widths on screen and in print, so lines break alike. */
+  text-rendering: geometricPrecision;
+}
+
+.resume-page {
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #111827;
+  color-scheme: light;
+  box-shadow: var(--shadow-page);
+}
+
+.resume-page + .resume-page {
+  margin-top: 20px;
+}
+
+.resume-frame {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  color: #2c3a3e;
+  color-scheme: light;
+  border-radius: 3px;
+  box-shadow: var(--shadow-page);
+}
+
+.resume-frame-inner {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---- Full-page messages: errors, a wrong address ---- */
+.rl-message {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.rl-message main {
+  align-self: center;
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+  padding: 48px 20px;
+}
+
+.rl-message h1 {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--color-heading);
+}
+
+.rl-message p {
+  max-width: 56ch;
+  margin-top: 14px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.rl-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.rl-message-layers > span {
+  display: block;
+  height: 18px;
+  background: var(--layer);
+}
+
+.rl-message .rl-brand {
+  margin-bottom: 36px;
+}
+
+.rl-message-main,
+.rl-message-other {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 22px;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.rl-message-main {
+  background: var(--mantine-color-brand-filled);
+  color: var(--color-surface);
+}
+
+.rl-message-other {
+  background: var(--color-surface-sunken);
+  color: var(--color-heading);
+}
+
+@media (hover: hover) {
+  .rl-message-main:hover {
+    background: var(--mantine-color-brand-filled-hover);
+  }
+  .rl-message-other:hover {
+    background: var(--color-border);
+  }
+}

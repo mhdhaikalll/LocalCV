@@ -31,11 +31,11 @@ function JobForm({ editing, onClose }: { editing: boolean; onClose: () => void }
   const save = () => {
     if (editing) {
       act((ws, resumeId) => model.updateResume(ws, resumeId, { target }));
-      announce("Job post saved");
+      announce("Job post saved", "show");
     } else {
       const name = resumeNameFor(target.jobTitle, target.company);
       act((ws) => model.createTailoredResume(ws, fromId, { name, target }));
-      announce(`${name} created`);
+      announce(`${name} created`, "show");
     }
     showPane("tailor");
     onClose();

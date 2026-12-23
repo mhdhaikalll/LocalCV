@@ -54,3 +54,6 @@ validate-ssrf.mjs.tmp
 /.agents
 skills-lock.json
 /docs
+
+# design review screenshots
+/.impeccable/review

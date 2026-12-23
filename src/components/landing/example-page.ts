@@ -1,5 +1,4 @@
-import { checkResume } from "@/lib/check";
-import { buildExample, buildTailoredExample } from "@/lib/examples";
+import { buildExample } from "@/lib/examples";
 import {
   getResume,
   resolveResume,
@@ -10,7 +9,6 @@ import {
 } from "@/lib/model";
 import { chooseTemplate, layoutResume, TEMPLATE_SPECS, type ResumeLayout } from "@/lib/render";
 import type { TemplateId } from "@/lib/schema/settings";
-import { advise } from "@/lib/suggestions";
 
 export const PALETTES = [
   { name: "Deep teal", primary: "#235154", accent: "#478f94" },
@@ -48,14 +46,4 @@ export function examplePage(
   }
   const resolved = resolveResume(workspace.profile, openResume(workspace));
   return { resolved, layout: layoutResume(resolved) };
-}
-
-/** What the editor would say about the example resume and a job post. */
-export function exampleCheck(discipline: DisciplineId, description: string) {
-  const workspace = buildTailoredExample(discipline, description);
-  const { profile } = workspace;
-  const resume = openResume(workspace);
-  const input = { profile, resume, resolved: resolveResume(profile, resume), lines: {} };
-  const advice = advise(input);
-  return { score: checkResume(input, advice).score, terms: advice.job?.match.terms ?? [] };
 }

@@ -123,4 +123,191 @@ export const itPack: DisciplinePack = {
   designs: ["modern", "professional", "compact", "classic"],
   aiGuidance:
     "The reader is a technical recruiter, then an engineer. Name the technology and what it achieved. Never add a tool, version or scale figure the candidate did not give.",
+  tracks: [
+    {
+      id: "software",
+      label: "Software Development",
+      metricPrompts: [
+        { question: "How many users or requests does it serve?", about: ["Mobile development", "Full-stack development", "API development", "Microservices"] },
+      ],
+      aiGuidance: "This candidate writes software. Prefer what was built and shipped, and its effect on users.",
+    },
+    {
+      id: "data",
+      label: "Data & Analytics",
+      entryFields: {
+        experience: [
+          { key: "stack", label: "Tools used", placeholder: "Python, SQL, dbt, Power BI" },
+          { key: "data-volume", label: "Data volume", placeholder: "2 million rows a day" },
+          { key: "team", label: "Team size", placeholder: "4 analysts" },
+        ],
+        projects: [
+          { key: "stack", label: "Tools used", placeholder: "Python, Pandas, Tableau" },
+          { key: "data-volume", label: "Data volume", placeholder: "Three years of sales records" },
+          { key: "repository", label: "Repository", placeholder: "github.com/you/project" },
+        ],
+      },
+      strongVerbs: ["Analysed", "Modelled", "Built", "Automated", "Forecast", "Visualised"],
+      metricPrompts: [
+        { question: "How much data did it handle, and how often did it run?", about: ["ETL", "Data engineering", "Data warehousing", "Airflow", "Spark"] },
+        { question: "Who used the result, and what did they decide with it?", about: ["Data visualization", "Data modeling", "Statistics", "Dashboards", "Data analysis"] },
+        { question: "How accurate was the model, against what baseline?", about: ["Machine learning", "Deep learning", "Recommender systems"] },
+      ],
+      pointPatterns: [
+        {
+          pattern: "Built {dashboard or pipeline} with {tools}, used by {who} to {decision}",
+          example: "Built a stock dashboard with SQL and Power BI, used by 12 store managers to plan orders",
+        },
+        {
+          pattern: "Modelled {what} from {data}, improving {measure} from {before} to {after}",
+          example: "Modelled customer churn from two years of billing data, improving recall from 58% to 74%",
+        },
+      ],
+      aiGuidance: "This candidate works with data. Prefer the question answered and who used the answer over a list of tools.",
+    },
+    {
+      id: "support",
+      label: "Support & Infrastructure",
+      recipes: {
+        entry: [
+          section("summary", "Summary"),
+          section("certifications", "Certifications"),
+          section("skills", "Technical Skills"),
+          optional("projects", "Projects & Labs"),
+          section("education", "Education"),
+          section("experience", "Internships & Experience"),
+          optional("activities", "Activities"),
+        ],
+        mid: [
+          section("summary", "Summary"),
+          section("skills", "Technical Skills"),
+          section("certifications", "Certifications"),
+          section("experience", "Experience"),
+          optional("projects", "Projects"),
+          section("education", "Education"),
+          optional("languages", "Languages"),
+        ],
+        senior: [
+          section("summary", "Summary"),
+          section("experience", "Experience"),
+          section("skills", "Technical Skills"),
+          section("certifications", "Certifications"),
+          optional("projects", "Selected Projects"),
+          section("education", "Education"),
+        ],
+      },
+      entryFields: {
+        experience: [
+          { key: "users", label: "Users supported", placeholder: "400 users" },
+          { key: "sites", label: "Sites or devices", placeholder: "3 sites, 520 devices" },
+          { key: "environment", label: "Environment", placeholder: "Microsoft 365, Windows Server, Cisco" },
+        ],
+        projects: [
+          { key: "environment", label: "Environment", placeholder: "Proxmox, pfSense, Ubuntu" },
+          { key: "team", label: "Team size", placeholder: "Solo" },
+        ],
+      },
+      strongVerbs: ["Resolved", "Configured", "Migrated", "Deployed", "Secured", "Automated"],
+      metricPrompts: [
+        { question: "How many tickets a week did you close, and how fast?", about: ["Troubleshooting", "Network troubleshooting", "SLAs", "ITIL"] },
+        { question: "How many users, devices or sites did you look after?", about: ["Microsoft 365", "Windows Server", "Microsoft Intune", "Virtualization", "LAN/WAN"] },
+      ],
+      pointPatterns: [
+        {
+          pattern: "Supported {number} users on {systems}, resolving {share} within {time}",
+          example: "Supported 400 users across 3 sites, resolving 92% of tickets within one day",
+        },
+      ],
+      rubric: {
+        drop: ["it-stack", "it-projects", "it-link"],
+        add: [
+          {
+            id: "it-support-users",
+            label: "Roles show how many people you supported",
+            advice: "Add the number of users, devices or sites. It shows the size of the job at a glance.",
+            weight: 3,
+            check: { type: "field", role: "experience", key: "users" },
+          },
+          {
+            id: "it-support-certifications",
+            label: "Certifications are listed",
+            advice: "Add certifications such as CompTIA, Microsoft or Cisco, with any you are studying for marked as in progress.",
+            weight: 2,
+            check: { type: "section", role: "certifications" },
+          },
+        ],
+      },
+      designs: ["professional", "compact", "classic"],
+      aiGuidance: "This candidate keeps systems running and helps people use them. Prefer users supported, response times and uptime.",
+    },
+    {
+      id: "security",
+      label: "Cybersecurity",
+      recipes: {
+        entry: [
+          section("summary", "Summary"),
+          section("certifications", "Certifications"),
+          section("skills", "Technical Skills"),
+          section("projects", "Projects & Labs"),
+          section("education", "Education"),
+          section("experience", "Internships & Experience"),
+          optional("activities", "Activities"),
+        ],
+        mid: [
+          section("summary", "Summary"),
+          section("skills", "Technical Skills"),
+          section("certifications", "Certifications"),
+          section("experience", "Experience"),
+          optional("projects", "Projects"),
+          section("education", "Education"),
+        ],
+        senior: [
+          section("summary", "Summary"),
+          section("certifications", "Certifications"),
+          section("experience", "Experience"),
+          section("skills", "Technical Skills"),
+          optional("projects", "Selected Projects"),
+          section("education", "Education"),
+        ],
+      },
+      entryFields: {
+        experience: [
+          { key: "environment", label: "Environment", placeholder: "Azure, 2,000 endpoints" },
+          { key: "stack", label: "Tools used", placeholder: "Splunk, Defender, Nessus" },
+          { key: "standard", label: "Standards", placeholder: "ISO 27001" },
+        ],
+      },
+      strongVerbs: ["Secured", "Investigated", "Detected", "Tested", "Hardened", "Remediated"],
+      metricPrompts: [
+        { question: "How many alerts or incidents did you handle, and how fast?", about: ["SIEM", "Security operations", "Threat detection", "Incident management"] },
+        { question: "How many findings were fixed, and in what time?", about: ["Web application security", "Security testing", "Bug bounty"] },
+      ],
+      pointPatterns: [
+        {
+          pattern: "Investigated {number} {alerts} with {tool}, cutting {measure} from {before} to {after}",
+          example: "Investigated 60 alerts a week in Splunk, cutting response time from 4 hours to 50 minutes",
+        },
+      ],
+      rubric: {
+        drop: ["it-stack", "it-link"],
+        add: [
+          {
+            id: "it-security-certifications",
+            label: "Certifications are listed",
+            advice: "Add your security certifications, with any you are studying for marked as in progress.",
+            weight: 3,
+            check: { type: "section", role: "certifications" },
+          },
+          {
+            id: "it-security-confidential",
+            label: "Protects clients",
+            advice: "Do not name an organisation next to a weakness you found in it. Describe it instead: \"a regional bank\".",
+            weight: 3,
+            check: { type: "confidential", about: "clients" },
+          },
+        ],
+      },
+      aiGuidance: "This candidate works in security. Never describe a weakness so that the organisation could be recognised.",
+    },
+  ],
 };

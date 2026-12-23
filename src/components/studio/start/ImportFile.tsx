@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Alert, Button, Group, Loader, Modal, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Alert, Button, Group, Modal, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconUpload } from "@tabler/icons-react";
 import { IMPORT_ACCEPT, readImportFile } from "@/lib/import/import-file";
-import { isBlankWorkspace, type DisciplineId, type Stage, type Workspace } from "@/lib/model";
+import type { PackChoice } from "@/lib/disciplines";
+import { isBlankWorkspace, type Workspace } from "@/lib/model";
 import { isExample } from "@/lib/examples";
 import { setUi, useStudioUi } from "../studio-ui";
 import { currentResume, currentWorkspace } from "../workspace";
@@ -27,7 +28,7 @@ export function ImportFile({
   children,
 }: {
   /** For the first-run screen, where the field is chosen beside it. */
-  field?: { discipline: DisciplineId; stage: Stage };
+  field?: PackChoice;
   children?: React.ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,7 +45,7 @@ export function ImportFile({
       const workspace = currentWorkspace();
       const replaces = isBlankWorkspace(workspace) || isExample(workspace) ? 0 : workspace.resumes.length;
       if (!read.exact) {
-        const { discipline, stage, design } = currentResume();
+        const { discipline, track, stage, design } = currentResume();
         setState({ status: "idle" });
         setUi({
           dialog: null,
@@ -52,7 +53,7 @@ export function ImportFile({
             fileName: file.name,
             found: read.found,
             warnings: read.warnings,
-            settings: { discipline, stage, design, ...field },
+            settings: { ...(field ?? { discipline, track, stage }), design },
             replaces,
           },
         });
@@ -110,7 +111,11 @@ export function ImportFile({
         }}
       >
         {state.status === "reading" ? (
-          <Loader size="sm" aria-hidden />
+          <span className="rl-reading" aria-hidden>
+            <span data-layer="rose" />
+            <span data-layer="pandan" />
+            <span data-layer="corn" />
+          </span>
         ) : (
           <span className="dropzone-icon" aria-hidden>
             <IconUpload size={24} />
@@ -137,7 +142,10 @@ export function ImportFile({
       />
       {state.status === "error" ? (
         <Alert color="red" variant="light" role="alert">
-          <Text size="sm">{state.message}</Text>
+          <Text size="sm" fw={600}>
+            {state.message}
+          </Text>
+          <Text size="sm">Choose another file above, or start blank and paste your text in.</Text>
         </Alert>
       ) : null}
     </Stack>

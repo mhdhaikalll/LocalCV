@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActionIcon, Button, Menu, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import {
   IconArrowDown,
@@ -16,13 +16,16 @@ import {
   IconTrash,
   IconUserCircle,
 } from "@tabler/icons-react";
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { ROLE_LAYERS } from "@/components/brand/layers";
+import { packFor } from "@/lib/disciplines";
 import * as model from "@/lib/model";
 import type { SectionDefault, SectionPlacement } from "@/lib/model";
+import { useRestack } from "@/lib/use-restack";
 import { startDragSort } from "./drag-sort";
 import { itemNoun } from "./items";
 import {
   moveSection,
+  openSection,
   outlineColumns,
   outlineFocusKey,
   placeSection,
@@ -33,14 +36,6 @@ import { ROLE_ICONS } from "./section-icons";
 import { useAnalysis } from "./suggest/analysis";
 import { announce, changeAndFocus, registerFocus, setUi, showPane, useStudioUi } from "./studio-ui";
 import { act, currentResume, isTailored, useProfile, useResume, useSection } from "./workspace";
-
-/** Open a section, or its style when designing. */
-function openSection(sectionId: string): void {
-  const designing = useStudioUi.getState().mode === "design";
-  setUi({ target: { sectionId }, outlineOpen: false });
-  if (designing) setUi({ scope: sectionId === "contact" ? "header" : "target" });
-  showPane(designing ? "design" : "write");
-}
 
 function count(section: model.Section): string {
   const total = section.items.length;
@@ -75,13 +70,14 @@ function Row({
   };
   const setVisible = (value: boolean) => {
     act((ws, resumeId) => model.updatePlacement(ws, resumeId, id, { visible: value }));
-    announce(value ? `${title} shown` : `${title} hidden in this resume`);
+    announce(value ? `${title} shown` : `${title} hidden in this resume`, "undo");
   };
 
   return (
     <div
       className="rl-outline-row"
       data-sort-item={id}
+      data-restack={id}
       data-active={active || undefined}
       data-hidden={!visible || undefined}
     >
@@ -110,7 +106,9 @@ function Row({
         onClick={() => openSection(id)}
         onKeyDown={onMoveKey}
       >
-        <RoleIcon size={16} aria-hidden />
+        <span className="rl-swatch rl-swatch-icon" data-layer={ROLE_LAYERS[section.role]}>
+          <RoleIcon size={17} aria-hidden />
+        </span>
         <span className="rl-item-names">
           <Text component="span" size="sm" fw={600} truncate>
             {title}
@@ -212,11 +210,12 @@ const COMMON: SectionDefault[] = [
 
 function AddSection() {
   const sections = useProfile((profile) => profile.sections);
-  const discipline = useResume((resume) => resume.discipline);
+  const pack = useResume(packFor);
+  const language = useResume((resume) => resume.language);
   const stage = useResume((resume) => resume.stage);
   const roles = new Set(sections.map((section) => section.role));
   const offered = new Map<string, SectionDefault>();
-  for (const option of [...DISCIPLINE_PACKS[discipline].recipes[stage], ...COMMON]) {
+  for (const option of [...pack.recipes[stage], ...COMMON]) {
     if (!roles.has(option.role) && !offered.has(option.role)) offered.set(option.role, option);
   }
 
@@ -225,6 +224,11 @@ function AddSection() {
     changeAndFocus(() => {
       act((ws, resumeId) => {
         id = model.addSection(ws, resumeId, { role, kind, title });
+        const placement = model
+          .getResume(ws, resumeId)
+          ?.layout.find(({ sectionId }) => sectionId === id);
+        const heading = model.headingIn(language, title);
+        if (placement && heading !== title) placement.title = heading;
       });
       if (id) openSection(id);
     });
@@ -267,9 +271,11 @@ export function Outline() {
   const [ordering, setOrdering] = useState(false);
   const columns = outlineColumns(resume);
   const placements = new Map(resume.layout.map((placement) => [placement.sectionId, placement]));
+  const root = useRef<HTMLElement>(null);
+  useRestack(root, columns.map(({ region, ids }) => `${region}:${ids.join()}`).join(), { pull: 14 });
 
   return (
-    <nav className="rl-outline" aria-label="Resume outline">
+    <nav ref={root} className="rl-outline" aria-label="Resume outline">
       <div className="rl-outline-row" data-active={contactActive || undefined}>
         <UnstyledButton
           className="rl-outline-button"
@@ -277,10 +283,17 @@ export function Outline() {
           aria-current={contactActive ? "true" : undefined}
           onClick={() => openSection("contact")}
         >
-          <IconUserCircle size={16} aria-hidden />
-          <Text component="span" size="sm" fw={600}>
-            Contact
-          </Text>
+          <span className="rl-swatch rl-swatch-icon" data-layer="santan">
+            <IconUserCircle size={17} aria-hidden />
+          </span>
+          <span className="rl-item-names">
+            <Text component="span" size="sm" fw={600}>
+              Contact
+            </Text>
+            <Text component="span" size="xs" c="dimmed" truncate>
+              Always at the top
+            </Text>
+          </span>
         </UnstyledButton>
       </div>
       {columns.map(({ region, ids }) => (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRESENT, type Language } from "./language";
 
 /**
  * A date as the user wrote it, plus what could be understood from it. `text` is
@@ -15,10 +16,10 @@ export type DateValue = z.infer<typeof DateValueSchema>;
 export const DATE_FORMATS = ["as-typed", "month-year", "numeric", "year"] as const;
 export type DateFormat = (typeof DATE_FORMATS)[number];
 
-const MONTH_LABELS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+const MONTH_LABELS: Record<Language, string[]> = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  ms: ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis"],
+};
 
 /** English and Malay month names, full and abbreviated. */
 const MONTHS: Record<string, number> = {
@@ -91,10 +92,24 @@ export function dateNeedsReview(date: DateValue | undefined): boolean {
 }
 
 /** Falls back to the user's own text whenever the format cannot be met. */
-export function formatDate(date: DateValue, format: DateFormat): string {
+export function formatDate(date: DateValue, format: DateFormat, language: Language = "en"): string {
   if (format === "as-typed" || date.year === undefined) return date.text.trim();
   if (format === "year" || date.month === undefined) return String(date.year);
   return format === "numeric"
     ? `${String(date.month).padStart(2, "0")}/${date.year}`
-    : `${MONTH_LABELS[date.month - 1]} ${date.year}`;
+    : `${MONTH_LABELS[language][date.month - 1]} ${date.year}`;
+}
+
+/** "Mar 2021 – Present", with whatever is missing left out. */
+export function formatDateRange(
+  { start, end, current }: { start?: DateValue; end?: DateValue; current?: boolean },
+  format: DateFormat,
+  language: Language = "en",
+): string {
+  return [
+    start && formatDate(start, format, language),
+    current ? PRESENT[language] : end && formatDate(end, format, language),
+  ]
+    .filter(Boolean)
+    .join(" – ");
 }

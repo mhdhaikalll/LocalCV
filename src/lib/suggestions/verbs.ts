@@ -27,7 +27,7 @@ const REGULAR = `achieve administer advise analyse analyze answer arrange assess
   budget calculate check clear close coach collect communicate compile complete compute configure conduct
   consolidate coordinate create deliver deploy design develop document ensure establish evaluate
   enhance escalate execute facilitate file generate guide handle implement improve increase inspect
-  install integrate interview introduce investigate issue launch liaise maintain manage mediate mentor migrate monitor negotiate onboard optimise optimize
+  install integrate interview introduce investigate issue launch liaise maintain manage mediate mentor migrate monitor negotiate detect fill redesign remediate reposition specify visualise visualize onboard optimise optimize
   organise organize participate partner perform plan post prepare present process produce provide reconcile record recover recruit
   reduce report research resolve respond review save schedule screen simplify solve standardise
   standardize streamline submit supervise support test track train translate troubleshoot update

@@ -1,3 +1,4 @@
+import { labelIn, type Language } from "./language";
 import { isBlank, type RichText } from "./rich-text";
 import type {
   Contact,
@@ -22,7 +23,9 @@ export interface ResolvedResume {
   resumeId: string;
   name: string;
   discipline: DisciplineId;
+  track?: string;
   stage: Stage;
+  language: Language;
   target?: Target;
   contact: Contact;
   design: Design;
@@ -106,6 +109,13 @@ export function resolveResume(profile: Profile, resume: Resume): ResolvedResume 
               ...entry,
               title: wording(textKey(entry.id, "title"), entry.title),
               summary: wording(textKey(entry.id, "summary"), entry.summary),
+              fields:
+                resume.language === "en"
+                  ? entry.fields
+                  : entry.fields.map((field) => ({
+                      ...field,
+                      label: labelIn(resume.language, field.label),
+                    })),
               points: pick(entry.id, entry.points)
                 .map((point) => ({
                   ...point,
@@ -165,7 +175,9 @@ export function resolveResume(profile: Profile, resume: Resume): ResolvedResume 
     resumeId: resume.id,
     name: resume.name,
     discipline: resume.discipline,
+    ...(resume.track ? { track: resume.track } : {}),
     stage: resume.stage,
+    language: resume.language,
     target: resume.target,
     contact: profile.contact,
     design: resume.design,

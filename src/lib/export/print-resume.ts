@@ -41,15 +41,22 @@ export function installResumePrinting(
   };
 }
 
-/** Open the print dialog with a useful file name, e.g. `nur-contoh-resume`. */
-export function printPages(name: string, kind: "resume" | "cover-letter"): void {
-  const title = document.title;
+type DocumentKind = "resume" | "cover-letter";
+
+/** A useful file name, e.g. `nur-contoh-resume`. */
+export function documentName(name: string, kind: DocumentKind): string {
   const slug = name
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
-  document.title = slug ? `${slug}-${kind}` : kind;
+  return slug ? `${slug}-${kind}` : kind;
+}
+
+/** Open the print dialog, which offers the page's title as the file name. */
+export function printPages(name: string, kind: DocumentKind): void {
+  const title = document.title;
+  document.title = documentName(name, kind);
   window.addEventListener("afterprint", () => void (document.title = title), { once: true });
   window.print();
 }

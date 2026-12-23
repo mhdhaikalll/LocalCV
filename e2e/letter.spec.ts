@@ -32,6 +32,11 @@ test("a letter is drafted from the resume, edited, and printed as shown", async 
   await page.getByRole("button", { name: "Export" }).click();
   await page.getByRole("menuitem", { name: "Cover letter as PDF" }).click();
   expect(await page.evaluate(() => (window as unknown as { printedAs: string }).printedAs)).toBe("nur-contoh-cover-letter");
+
+  await page.getByRole("button", { name: "Export" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Cover letter as Word" }).click();
+  expect((await download).suggestedFilename()).toBe("nur-contoh-cover-letter.docx");
 });
 
 test("every quoted point leads back to the resume, and clicking the letter leads to its field", async ({ page }) => {
@@ -75,6 +80,6 @@ test("a tailored resume has its own letter, on a phone too", async ({ page }) =>
   await expect(page.locator(".rl-preview-pane")).toContainText("Sincerely,");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   await page.getByRole("button", { name: "Back to the resume" }).click();
-  await expect(page.locator(".rl-section-bar").first()).toBeVisible();
+  await expect(page.getByRole("group", { name: "Go to a section" })).toBeVisible();
   await expect(page.locator(".rl-preview-pane")).not.toContainText("Sincerely,");
 });

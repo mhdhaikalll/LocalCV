@@ -1,0 +1,1171 @@
+/* =====================================================================
+   Landing page: full-width layers, cut clean, no gaps between them.
+   ===================================================================== */
+
+.lp {
+  /* One left edge for the header and every layer, also on a very wide screen. */
+  --gutter: max(clamp(20px, 4.4vw, 72px), (100vw - 1640px) / 2);
+  min-height: 100dvh;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.lp :where(section[id], form[id]) {
+  scroll-margin-top: 68px;
+}
+
+.lp h1,
+.lp h2 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lp h1 {
+  font-size: clamp(2.75rem, 5.3vw, 5.25rem);
+  line-height: 0.98;
+}
+
+.lp h2 {
+  font-size: clamp(2.125rem, 4.4vw, 4rem);
+  line-height: 1.02;
+}
+
+.lp h2 > span {
+  display: block;
+}
+
+.lp-wrap {
+  padding: clamp(56px, 8vw, 116px) var(--gutter);
+}
+
+.lp-band {
+  background: var(--layer);
+  color: var(--lapis-ink);
+}
+
+.lp :where(.lp-band, .lp-hero, .lp-header) :where(a, button, input, textarea, select):focus-visible {
+  outline: 3px solid var(--lapis-ink);
+  outline-offset: 2px;
+}
+
+/* ---- Header ---- */
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 68px;
+  padding-inline: var(--gutter);
+  background: var(--lapis-rose);
+  color: var(--lapis-ink);
+}
+
+.lp-header .rl-wordmark {
+  color: inherit;
+  font-size: 1.375rem;
+}
+
+.lp-header nav {
+  display: flex;
+  gap: 4px;
+  margin-inline: auto;
+}
+
+.lp-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lp-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-header-end :where(.mantine-ActionIcon-root) {
+  --ai-size: 44px;
+  --ai-color: var(--lapis-ink);
+}
+
+@media (hover: hover) {
+  .lp-header nav a:hover,
+  .lp-header-end :where(.mantine-ActionIcon-root):hover {
+    background: var(--lapis-well);
+  }
+}
+
+.lp-menu-button {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.lp-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lp-menu-scheme {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  color: var(--color-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* ---- Buttons ---- */
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding-inline: 28px;
+  border-radius: 14px;
+  background: var(--lapis-press);
+  color: var(--lapis-press-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lp-button-small {
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 12px;
+  font-size: 1rem;
+}
+
+.lp-button[aria-busy] {
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .lp-button:hover {
+    background: color-mix(in srgb, var(--lapis-press) 86%, var(--lapis-rose));
+  }
+}
+
+.lp-link-button {
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  border-radius: 6px;
+}
+
+@media (hover: hover) {
+  .lp-link-button:hover {
+    text-decoration-thickness: 3px;
+  }
+}
+
+/* ---- First screen ---- */
+.lp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  min-height: min(calc(100dvh - 68px), 920px);
+  background: var(--layer);
+  color: var(--lapis-ink);
+}
+
+.lp-hero-copy {
+  align-self: center;
+  padding: clamp(24px, 3.4vw, 56px) clamp(24px, 4vw, 64px) clamp(32px, 4vw, 64px) var(--gutter);
+}
+
+.lp-lede {
+  max-width: 50ch;
+  margin-top: 20px;
+  font-size: 1.1875rem;
+  color: var(--lapis-ink-soft);
+}
+
+.lp-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.lp-choices legend,
+.lp-name > span {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* A fieldset refuses to be narrower than its content unless told. */
+.lp-choices {
+  min-width: 0;
+}
+
+.lp-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-view label,
+.lp-choices label {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.lp-view input,
+.lp-choices input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.lp-view label > span,
+.lp-choices label > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 12px;
+  background: var(--lapis-well);
+  font-weight: 600;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .lp-choices label:hover > span {
+    box-shadow: inset 0 0 0 2px var(--lapis-ink);
+  }
+}
+
+.lp-view input:checked + span,
+.lp-choices input:checked + span {
+  background: var(--lapis-press);
+  color: var(--lapis-press-text);
+}
+
+.lp-view input:focus-visible + span,
+.lp-choices input:focus-visible + span {
+  outline: 3px solid var(--lapis-ink);
+  outline-offset: 2px;
+}
+
+.lp-name input {
+  width: 100%;
+  max-width: 420px;
+  height: 52px;
+  padding-inline: 16px;
+  border-radius: 12px;
+  background: var(--lapis-well);
+  box-shadow: inset 0 0 0 1.5px var(--lapis-line);
+  color: inherit;
+  font-size: 1.125rem;
+}
+
+.lp ::placeholder {
+  color: var(--lapis-ink-soft);
+  opacity: 1;
+}
+
+.lp-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 4px;
+}
+
+/* The slab. Every layer takes the room its section takes on the page. */
+.lp-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lp-layer {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 60px;
+  background: var(--layer);
+  color: var(--lapis-ink);
+}
+
+.lp-layer > button,
+.lp-layer-name {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 6px 20px;
+  padding: 10px var(--gutter) 10px 32px;
+  text-align: left;
+}
+
+.lp-layer > button {
+  flex: 1;
+  width: 100%;
+  min-height: 60px;
+}
+
+.lp .lp-layer > button:focus-visible {
+  outline-offset: -5px;
+}
+
+.lp-layer-title {
+  overflow: hidden;
+  font-family: var(--font-title);
+  font-size: clamp(1.375rem, 2.1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.lp-layer-name {
+  flex-grow: 1.3;
+  padding-block: 16px;
+}
+
+.lp-layer-name .lp-layer-title {
+  font-size: clamp(1.75rem, 3vw, 2.875rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-layer-peek {
+  overflow: hidden;
+  color: var(--lapis-ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 150ms var(--ease-out);
+}
+
+.lp-layer[data-open] .lp-layer-peek {
+  opacity: 0;
+}
+
+.lp-layer-mark {
+  transition: transform 240ms var(--ease-out);
+}
+
+.lp-layer[data-open] .lp-layer-mark {
+  transform: rotate(45deg);
+}
+
+.lp-layer-inside {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--ease-out);
+}
+
+.lp-layer[data-open] .lp-layer-inside {
+  grid-template-rows: 1fr;
+}
+
+.lp-layer-inside > ul {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+  max-width: 62ch;
+  padding-inline: 32px var(--gutter);
+}
+
+.lp-layer-inside li:last-child {
+  padding-bottom: 20px;
+}
+
+@media (hover: hover) {
+  .lp-layer > button:hover .lp-layer-title {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 5px;
+  }
+}
+
+/* The slab is set down once, layer on layer. It is readable from the start. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-stack > li {
+    animation: lp-settle 700ms var(--ease-out) backwards;
+  }
+  .lp-stack > li:nth-child(1) { animation-delay: 210ms; }
+  .lp-stack > li:nth-child(2) { animation-delay: 175ms; }
+  .lp-stack > li:nth-child(3) { animation-delay: 140ms; }
+  .lp-stack > li:nth-child(4) { animation-delay: 105ms; }
+  .lp-stack > li:nth-child(5) { animation-delay: 70ms; }
+  .lp-stack > li:nth-child(6) { animation-delay: 35ms; }
+}
+
+@keyframes lp-settle {
+  from {
+    transform: translate(56px, -28px);
+  }
+}
+
+/* ---- Job match ---- */
+.lp-match .lp-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+
+/* The resume on show is typeset by its own template, not by this page. */
+.lp-band p:not(.resume-page *) {
+  max-width: 58ch;
+}
+
+.lp-match-copy > p,
+.lp-templates-copy > p {
+  margin-top: 18px;
+  color: var(--lapis-ink-soft);
+  font-size: 1.125rem;
+}
+
+.lp-post {
+  margin-top: 28px;
+  border-radius: 14px;
+  background: var(--lapis-well);
+}
+
+.lp-post-head,
+.lp-post-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 52px;
+  padding: 4px 18px;
+}
+
+.lp-post-head > label:first-child {
+  font-weight: 700;
+}
+
+.lp-post-foot {
+  color: var(--lapis-ink-soft);
+}
+
+.lp-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-select select {
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.lp-select option {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.lp-post textarea {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  padding: 14px 18px;
+  background: var(--lapis-well);
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+/* The same resume twice: the main one, and the copy for this job. */
+.lp-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.lp-view legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.lp-lines {
+  display: flex;
+  flex-direction: column;
+  margin-block: 16px 12px;
+}
+
+.lp-lines > li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
+  line-height: 1.35;
+}
+
+.lp-lines > li[data-shown] {
+  background: var(--lapis-santan);
+}
+
+.lp-lines > li[data-shown] + li[data-shown] {
+  border-top: 1px solid var(--lapis-line);
+}
+
+.lp-lines > li:not([data-shown]) {
+  color: var(--lapis-ink-soft);
+  outline: 2px dashed var(--lapis-ink);
+  outline-offset: -2px;
+}
+
+.lp-lines > li:not([data-shown]) + li:not([data-shown]) {
+  margin-top: -2px;
+}
+
+.lp-line-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lp-line-note {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lp-match-count {
+  font-family: var(--font-title);
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.lp-match-who {
+  margin-top: 6px;
+  color: var(--lapis-ink-soft);
+}
+
+.lp-terms {
+  display: flex;
+  flex-direction: column;
+  margin-top: 20px;
+}
+
+/* Something asked for and not shown is a layer that is not in the slab yet. */
+.lp-terms > li {
+  margin-inline: 0 40px;
+  background: var(--lapis-santan);
+  transition: margin 320ms var(--ease-out);
+}
+
+.lp-terms > li:not([data-ok]) {
+  margin-inline: 40px 0;
+  background: transparent;
+  outline: 2px dashed var(--lapis-ink);
+  outline-offset: -2px;
+}
+
+.lp-terms > li:not([data-ok]) + li:not([data-ok]) {
+  margin-top: -2px;
+}
+
+.lp-terms > li[data-ok] + li[data-ok] {
+  border-top: 1px solid var(--lapis-line);
+}
+
+.lp-terms button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 16px;
+  text-align: left;
+}
+
+.lp-term-label {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.lp-term-status {
+  color: var(--lapis-ink-soft);
+  font-size: 0.9375rem;
+}
+
+.lp-terms li > p {
+  padding: 0 16px 14px 48px;
+  animation: rl-appear 200ms var(--ease-out);
+}
+
+/* ---- One line ---- */
+.lp-line .lp-wrap > * {
+  max-width: 1080px;
+}
+
+.lp-line-field {
+  display: block;
+  margin-top: 32px;
+}
+
+.lp-line-field > span {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.lp-line-field textarea {
+  display: block;
+  width: 100%;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: var(--lapis-well);
+  box-shadow: inset 0 0 0 1.5px var(--lapis-line);
+  color: inherit;
+  font-family: var(--font-title);
+  font-size: clamp(1.375rem, 2.6vw, 2.125rem);
+  font-weight: 500;
+  line-height: 1.25;
+  resize: none;
+  field-sizing: content;
+  min-height: 2lh;
+}
+
+.lp-samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  margin-top: 10px;
+}
+
+/* The one in use stays put: it is where the keyboard is. */
+.lp-samples [aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.lp-advice:focus {
+  outline: none;
+}
+
+.lp-advice {
+  min-height: 210px;
+  margin-top: 28px;
+}
+
+.lp-advice ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 28px 48px;
+}
+
+.lp-advice li {
+  padding-top: 16px;
+  border-top: 2px solid var(--lapis-ink);
+  animation: rl-appear 260ms var(--ease-out);
+}
+
+.lp-advice h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.lp-advice li p {
+  margin-top: 6px;
+}
+
+.lp-fix {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: var(--lapis-press);
+  color: var(--lapis-press-text);
+  font-weight: 700;
+  text-align: left;
+}
+
+.lp-advice-none {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 2px solid var(--lapis-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.lp-small {
+  margin-top: 24px;
+  color: var(--lapis-ink-soft);
+}
+
+/* ---- Templates ---- */
+.lp-templates {
+  overflow: hidden;
+}
+
+.lp-templates h2 {
+  font-size: clamp(2.125rem, 3.9vw, 3.5rem);
+}
+
+.lp-templates .lp-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  padding-bottom: 0;
+}
+
+.lp-template-list {
+  margin-top: 28px;
+  padding-bottom: clamp(40px, 6vw, 88px);
+  columns: 2;
+  column-gap: 24px;
+}
+
+.lp-template-list button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-left: -12px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  font-family: var(--font-title);
+  font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  text-align: left;
+}
+
+.lp-template-list button[aria-pressed="true"] {
+  background: var(--lapis-press);
+  color: var(--lapis-press-text);
+}
+
+@media (hover: hover) {
+  .lp-template-list button:hover:not([aria-pressed="true"]) {
+    background: var(--lapis-well);
+  }
+}
+
+.lp-page {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* The page runs off the bottom of its layer, like a sheet half out of a drawer. */
+.lp-page-sheet {
+  max-height: 640px;
+}
+
+.lp-page-notes {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 28px;
+  min-height: 84px;
+}
+
+.lp-palettes {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.lp-palettes button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.lp-palettes span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.lp-palettes [aria-pressed="true"] span {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px var(--layer), 0 0 0 8px var(--lapis-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-page-sheet {
+    animation: lp-sheet 380ms var(--ease-out);
+  }
+}
+
+@keyframes lp-sheet {
+  from {
+    transform: translateY(36px);
+  }
+}
+
+@keyframes rl-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* ---- Promises ---- */
+.lp-promises dl {
+  margin-top: clamp(28px, 4vw, 56px);
+}
+
+.lp-promises dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 4px 32px;
+  padding-block: 18px;
+  border-top: 1px solid var(--lapis-line);
+}
+
+.lp-promises dt {
+  font-family: var(--font-title);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lp-promises dd {
+  max-width: 58ch;
+  font-size: 1.125rem;
+}
+
+/* ---- Questions ---- */
+.lp-faq .lp-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: clamp(28px, 6vw, 96px);
+}
+
+.lp-faq-copy p {
+  max-width: 44ch;
+  margin-top: 18px;
+  color: var(--lapis-ink-soft);
+}
+
+.lp-faq :where(.mantine-Accordion-item) {
+  border-color: var(--lapis-line);
+}
+
+.lp-faq :where(.mantine-Accordion-chevron) {
+  color: inherit;
+}
+
+.lp-faq :where(.mantine-Accordion-control) {
+  min-height: 60px;
+  padding-inline: 4px;
+  color: var(--lapis-ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.lp-faq :where(.mantine-Accordion-panel) {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+}
+
+.lp-faq :where(.mantine-Accordion-content) {
+  padding: 0 4px 20px;
+}
+
+/* ---- The end ---- */
+.lp-last h2 {
+  max-width: 16ch;
+  font-size: clamp(2.5rem, 6vw, 5.25rem);
+  line-height: 0.98;
+}
+
+.lp-last p {
+  margin-block: 20px 28px;
+  font-size: 1.1875rem;
+}
+
+.lp-last-layers span {
+  display: block;
+  height: clamp(28px, 3.2vw, 44px);
+  background: var(--layer);
+}
+
+.lp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 32px;
+  padding: 28px var(--gutter) calc(28px + env(safe-area-inset-bottom));
+  background: #2a0f24;
+  color: #f3d9e6;
+}
+
+.lp-footer .rl-wordmark {
+  color: #fff3f9;
+}
+
+.lp-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-left: auto;
+}
+
+.lp-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #fff3f9;
+  text-underline-offset: 4px;
+}
+
+.lp-footer a:focus-visible {
+  outline-color: #f789ae;
+}
+
+/* A short laptop screen still has to show the button. */
+@media (min-width: 62em) and (max-height: 840px) {
+  .lp h1 {
+    font-size: clamp(2.75rem, 4.3vw, 4.25rem);
+  }
+  .lp-lede {
+    margin-top: 12px;
+    font-size: 1.0625rem;
+  }
+  .lp-hero-copy {
+    padding-block: 12px 24px;
+  }
+  .lp-start {
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .lp-choices legend,
+  .lp-name > span {
+    margin-bottom: 4px;
+  }
+}
+
+@media (min-width: 62em) and (max-height: 720px) {
+  .lp h1 {
+    max-width: 21ch;
+    font-size: clamp(2.375rem, 3.3vw, 3rem);
+  }
+  .lp-lede {
+    margin-top: 8px;
+    font-size: 1rem;
+  }
+  .lp-choices label > span {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+  .lp-name input {
+    height: 44px;
+  }
+  .lp-start-actions .lp-button {
+    min-height: 48px;
+  }
+}
+
+/* ---- Narrower ---- */
+@media (max-width: 61.99em) {
+  .lp-header nav {
+    display: none;
+  }
+  .lp-header-end {
+    margin-left: auto;
+  }
+  .lp-menu-button {
+    display: grid;
+  }
+  .lp-hero,
+  .lp-match .lp-wrap,
+  .lp-templates .lp-wrap,
+  .lp-faq .lp-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-hero-copy {
+    padding: 20px var(--gutter) 32px;
+  }
+  .lp-layer > button,
+  .lp-layer-name {
+    padding-left: var(--gutter);
+  }
+  .lp-layer-inside > ul {
+    padding-left: var(--gutter);
+  }
+  .lp-template-list {
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 40em) {
+  .lp-header {
+    height: 60px;
+    gap: 8px;
+  }
+  .lp-header-end :where(.mantine-ActionIcon-root) {
+    display: none;
+  }
+  .lp-hero-copy {
+    padding: 12px var(--gutter) 14px;
+  }
+  .lp h1 {
+    font-size: 2.625rem;
+  }
+  .lp-choices label > span {
+    padding-inline: 13px;
+  }
+  /* One row, so the layers below come into view and are seen to move. */
+  .lp-choices > div {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lp-choices label {
+    flex-shrink: 0;
+  }
+  .lp-choices legend,
+  .lp-name > span {
+    margin-bottom: 6px;
+  }
+  .lp-lede {
+    margin-top: 10px;
+    font-size: 1.0625rem;
+  }
+  .lp-lede-more {
+    display: none;
+  }
+  .lp-start {
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .lp-start-actions {
+    gap: 4px 24px;
+  }
+  .lp-layer,
+  .lp-layer > button {
+    min-height: 52px;
+  }
+  .lp-layer > button {
+    padding-block: 6px;
+  }
+  .lp-layer-name .lp-layer-peek {
+    display: none;
+  }
+  .lp-start-actions .lp-button {
+    width: 100%;
+  }
+  /* The title alone is enough to see the order, so it gets the width. */
+  .lp-layer > button {
+    grid-template-columns: minmax(0, 1fr) 24px;
+  }
+  .lp-layer > button .lp-layer-peek {
+    display: none;
+  }
+  .lp-layer-name {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 6px;
+  }
+  /* One row to swipe through, so the page stays in view while choosing. */
+  .lp-template-list {
+    display: flex;
+    columns: auto;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--gutter);
+  }
+  .lp-template-list li {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+  .lp-template-list button {
+    margin-left: 0;
+    padding-inline: 16px;
+    background: var(--lapis-well);
+    white-space: nowrap;
+  }
+  .lp-page-notes {
+    flex-direction: column;
+    min-height: 150px;
+  }
+  .lp-lines > li {
+    grid-template-columns: 14px minmax(0, 1fr);
+  }
+  .lp-line-note {
+    grid-column: 2;
+    margin-top: -8px;
+  }
+  .lp-terms > li {
+    margin-right: 20px;
+  }
+  .lp-terms > li:not([data-ok]) {
+    margin-left: 20px;
+  }
+  .lp-samples {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lp-promises dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-footer nav {
+    margin-left: 0;
+  }
+}

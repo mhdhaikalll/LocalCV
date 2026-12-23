@@ -55,7 +55,11 @@ function entries(role: SectionRole, discipline: DisciplineId, list: ExampleEntry
  * A complete resume for a field, in that field's order. Ids are fixed, so the
  * server and the browser draw the same page.
  */
-export function buildExample(discipline: DisciplineId, stage: Stage = "mid"): Workspace {
+export function buildExample(
+  discipline: DisciplineId,
+  stage: Stage = "mid",
+  track?: string,
+): Workspace {
   const person = EXAMPLES[discipline];
   const id = (part: string) => `example-${part}`;
   const listed = (part: string, items: readonly string[]) =>
@@ -140,7 +144,7 @@ export function buildExample(discipline: DisciplineId, stage: Stage = "mid"): Wo
     resumes: [base],
     activeResumeId: base.id,
   };
-  applyPack(workspace, base.id, discipline, stage);
+  applyPack(workspace, base.id, { discipline, track, stage });
   return workspace;
 }
 

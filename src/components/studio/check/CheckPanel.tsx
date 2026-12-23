@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Progress, Stack, Text, Title } from "@mantine/core";
+import { Alert, Stack, Text, Title } from "@mantine/core";
+import type { Layer } from "@/components/brand/layers";
 import type { CheckGroup, CheckItem } from "@/lib/check";
 import type { Suggestion, SuggestionCategory } from "@/lib/suggestions";
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
+import { packFor } from "@/lib/disciplines";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { useAnalysis } from "../suggest/analysis";
 import { ReviewHelp } from "../ai/AiHelp";
@@ -19,6 +20,39 @@ const GROUPS: [CheckGroup, string][] = [
   ["writing", "Writing"],
   ["layout", "Layout"],
 ];
+
+const GROUP_LAYERS: Record<CheckGroup, Layer> = {
+  job: "corn",
+  content: "pandan",
+  writing: "telang",
+  layout: "ubi",
+  field: "jingga",
+};
+
+/** The score as layers: each part of the check, filled as far as it has got. */
+function Meter({ groups, items }: { groups: readonly [CheckGroup, string][]; items: CheckItem[] }) {
+  return (
+    <dl className="rl-meter">
+      {groups.map(([group, label]) => {
+        const own = items.filter((item) => item.group === group);
+        const weight = own.reduce((sum, item) => sum + item.weight, 0);
+        if (!weight) return null;
+        const share = own.reduce((sum, item) => sum + item.weight * item.score, 0) / weight;
+        return (
+          <div key={group} data-layer={GROUP_LAYERS[group]}>
+            <dt>{label}</dt>
+            <dd>
+              <span className="rl-meter-bar" aria-hidden>
+                <span style={{ transform: `scaleX(${share})` }} />
+              </span>
+              {Math.round(share * 100)}%
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
 
 const CATEGORIES: [SuggestionCategory, string][] = [
   ["risk", "Check before you send"],
@@ -73,11 +107,11 @@ function Item({ item }: { item: CheckItem }) {
 export function CheckPanel() {
   const check = useAnalysis((state) => state.check);
   const suggestions = useAnalysis((state) => state.suggestions);
-  const discipline = useResume((resume) => resume.discipline);
+  const pack = useResume(packFor);
   if (!check) return null;
   const groups: [CheckGroup, string][] = [
     ...GROUPS,
-    ["field", `For ${DISCIPLINE_PACKS[discipline].label}`],
+    ["field", `For ${pack.label}`],
   ];
   const byCategory = new Map<SuggestionCategory, Suggestion[]>();
   for (const suggestion of suggestions) {
@@ -97,10 +131,10 @@ export function CheckPanel() {
         <Stack gap="lg">
           <Intro />
           <div>
-            <Text fw={700} size="xl" component="p">
-              {check.score} out of 100
-            </Text>
-            <Progress value={check.score} aria-label="Resume check score" mt={6} mb={6} />
+            <p className="rl-score">
+              <strong>{check.score}</strong> out of 100
+            </p>
+            <Meter groups={groups} items={check.items} />
             <Text size="xs" c="dimmed">
               A guide to what readers in your field look for. It does not copy any company&apos;s
               application system.
@@ -120,10 +154,10 @@ export function CheckPanel() {
                     <Item key={item.id} item={item} />
                   ))}
                 </ul>
-                {group === "field" && discipline === "general" ? (
+                {group === "field" && pack.id === "general" ? (
                   <Text size="xs" c="dimmed" mt={6}>
-                    For checks made for IT, HR or accounting, choose your field under Suggested
-                    order, below your sections.
+                    For checks made for your field, choose it under Suggested order, below your
+                    sections.
                   </Text>
                 ) : null}
               </section>

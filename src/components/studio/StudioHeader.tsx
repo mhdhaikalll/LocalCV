@@ -18,14 +18,22 @@ import {
   IconChevronDown,
   IconDotsVertical,
   IconDownload,
+  IconFileTypeDocx,
   IconFileTypePdf,
   IconInfoCircle,
-  IconListDetails,
+  IconFileText,
+  IconListCheck,
   IconMail,
+  IconPalette,
+  IconPencil,
+  IconTargetArrow,
+  IconWifiOff,
+  type Icon,
 } from "@tabler/icons-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { downloadText } from "@/lib/export/download";
 import { isBlankWorkspace, serializeBackup } from "@/lib/model";
+import { useOnline } from "@/lib/use-online";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { ColorSchemeMenuItem, ColorSchemeToggle } from "./ColorSchemeToggle";
 import { hasLetter } from "./letter/letter-actions";
@@ -33,6 +41,7 @@ import { printPreview } from "./print";
 import { ResumeMenu } from "./resumes/ResumeMenu";
 import { useAnalysis } from "./suggest/analysis";
 import { setUi, showPane, useStudioUi, type Pane } from "./studio-ui";
+import { saveAsWord } from "./word";
 import { currentWorkspace, useProfile, useResume } from "./workspace";
 
 const downloadBackup = () =>
@@ -53,10 +62,17 @@ function ExportItems() {
         {inLetter ? "Cover letter as PDF" : "PDF"}
       </Menu.Item>
       <Menu.Item
+        leftSection={<IconFileTypeDocx size={16} />}
+        disabled={inLetter ? !written : blank}
+        onClick={() => void saveAsWord()}
+      >
+        {inLetter ? "Cover letter as Word" : "Word"}
+      </Menu.Item>
+      <Menu.Item
         leftSection={<IconInfoCircle size={16} />}
         onClick={() => setUi({ dialog: "pdf-tips" })}
       >
-        Tips for a clean PDF
+        About PDF and Word files
       </Menu.Item>
       <Menu.Item leftSection={<IconDownload size={16} />} onClick={downloadBackup}>
         Backup of everything (JSON)
@@ -91,11 +107,33 @@ function CheckLabel() {
   return <>Check{score === undefined ? "" : ` ${score}`}</>;
 }
 
-const MODES = [
-  { value: "write", label: "Write" },
-  { value: "tailor", label: "Tailor" },
-  { value: "design", label: "Design" },
+const MODES: { value: Pane; label: string; icon: Icon }[] = [
+  { value: "write", label: "Write", icon: IconPencil },
+  { value: "tailor", label: "Tailor", icon: IconTargetArrow },
+  { value: "design", label: "Design", icon: IconPalette },
 ];
+
+function OfflineMark() {
+  if (useOnline()) return null;
+  return (
+    <Tooltip label="You can keep working. Everything still saves in this browser." withArrow>
+      <span className="rl-offline" role="status">
+        <IconWifiOff size={15} aria-hidden />
+        Offline
+      </span>
+    </Tooltip>
+  );
+}
+
+const tab = (value: Pane, label: string, TabIcon: Icon) => ({
+  value,
+  label: (
+    <span className="rl-tab">
+      <TabIcon size={22} stroke={1.75} aria-hidden />
+      {label}
+    </span>
+  ),
+});
 
 export function StudioHeader() {
   const undo = useWorkspaceStore((state) => state.undo);
@@ -113,6 +151,7 @@ export function StudioHeader() {
         </Link>
         <ResumeMenu />
         <SaveState />
+        <OfflineMark />
       </Group>
       <Box visibleFrom="md">
         <SegmentedControl
@@ -120,7 +159,7 @@ export function StudioHeader() {
           value={mode}
           onChange={(value) => showPane(value as Pane)}
           data={[
-            ...MODES,
+            ...MODES.map(({ value, label }) => ({ value, label })),
             { value: "check", label: <CheckLabel /> },
             { value: "letter", label: "Letter" },
           ]}
@@ -157,7 +196,7 @@ export function StudioHeader() {
         <Menu position="bottom-end" withinPortal width={250}>
           <Menu.Target>
             <Button
-              visibleFrom="md"
+              visibleFrom="sm"
               size="sm"
               ml="xs"
               variant={named ? "filled" : "default"}
@@ -187,8 +226,10 @@ export function StudioHeader() {
               Cover letter
             </Menu.Item>
             <Menu.Divider />
-            <ExportItems />
-            <Menu.Divider />
+            <Box hiddenFrom="sm">
+              <ExportItems />
+              <Menu.Divider />
+            </Box>
             <ColorSchemeMenuItem />
           </Menu.Dropdown>
         </Menu>
@@ -197,7 +238,7 @@ export function StudioHeader() {
   );
 }
 
-/** Phones and narrow windows: one pane at a time, the outline in a sheet. */
+/** Phones and narrow windows: one pane at a time, switched within reach of a thumb. */
 export function PaneTabs() {
   const pane = useStudioUi((state) => state.pane);
   const inLetter = useStudioUi((state) => state.mode === "letter");
@@ -218,24 +259,13 @@ export function PaneTabs() {
           aria-label="View"
           value={pane}
           onChange={(value) => showPane(value as Pane)}
-          data={[
-            { value: "letter", label: "Letter" },
-            { value: "preview", label: "Preview" },
-          ]}
+          data={[tab("letter", "Letter", IconMail), tab("preview", "Preview", IconFileText)]}
         />
       </div>
     );
   }
   return (
     <div className="rl-pane-tabs">
-      <ActionIcon
-        variant="default"
-        className="rl-touch"
-        aria-label="Sections"
-        onClick={() => setUi({ outlineOpen: true })}
-      >
-        <IconListDetails size={18} />
-      </ActionIcon>
       <SegmentedControl
         fullWidth
         className="rl-pane-switch"
@@ -243,9 +273,9 @@ export function PaneTabs() {
         value={pane}
         onChange={(value) => showPane(value as Pane)}
         data={[
-          ...MODES,
-          { value: "check", label: "Check" },
-          { value: "preview", label: "Preview" },
+          ...MODES.map(({ value, label, icon }) => tab(value, label, icon)),
+          tab("check", "Check", IconListCheck),
+          tab("preview", "Preview", IconFileText),
         ]}
       />
     </div>

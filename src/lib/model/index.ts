@@ -1,6 +1,7 @@
 export * from "./schema";
 export * from "./rich-text";
 export * from "./dates";
+export * from "./language";
 export * from "./workspace";
 export * from "./resolve";
 export * from "./edit";

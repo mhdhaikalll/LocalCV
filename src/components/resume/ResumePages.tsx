@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import type { DateFormat } from "@/lib/model";
 import {
   planResume,
   PX_PER_PT,
@@ -32,14 +31,12 @@ export interface PageReport {
  */
 export function ResumePages({
   layout,
-  dateFormat,
   onReport,
 }: {
   layout: ResumeLayout;
-  dateFormat: DateFormat;
   onReport?: (report: PageReport) => void;
 }) {
-  const { page, spec, contact, header, sections } = layout;
+  const { page, spec, contact, header, sections, dateFormat, language } = layout;
   const rootRef = useRef<HTMLDivElement>(null);
   const heights = usePieceHeights(rootRef, layout);
 
@@ -83,6 +80,7 @@ export function ResumePages({
         topOfColumn={i === 0}
         page={page}
         dateFormat={dateFormat}
+        language={language}
         timeline={spec.tokens.timeline}
       />
     ));

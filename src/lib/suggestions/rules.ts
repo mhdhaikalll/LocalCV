@@ -1,4 +1,4 @@
-import { DISCIPLINE_PACKS, proposePack, vocabularyFor, type DisciplinePack } from "@/lib/disciplines";
+import { packFor, proposePack, vocabularyFor, type DisciplinePack } from "@/lib/disciplines";
 import type { Evidence, TermResult, Vocabulary } from "@/lib/matching";
 import {
   applyOrder,
@@ -482,20 +482,25 @@ const sectionOrder: Rule = ({ profile, resume, resolved, pack }) => {
   const printed = new Set(resolved.sections.map((section) => section.id));
   const order = (rows: { sectionId?: string }[]) =>
     rows.flatMap(({ sectionId }) => (sectionId && printed.has(sectionId) ? [sectionId] : []));
-  const { before, after } = proposePack(profile, resume, resume.discipline, resume.stage);
+  const { before, after } = proposePack(profile, resume, resume);
   const suggested = order(after);
   const moved = order(before).findIndex((id, i) => id !== suggested[i]);
   if (moved === -1) return [];
   const titles = new Map(after.map((row) => [row.sectionId, row.title]));
   return [
     {
-      id: own("section-order", resume.discipline, resume.stage),
+      id: own("section-order", resume.discipline, ...(resume.track ? [resume.track] : []), resume.stage),
       source: "rule",
       rule: "section-order",
       category: "structure",
       title: `Use the suggested order for ${pack.label}`,
       reason: `That is ${list(suggested.map((id) => titles.get(id) ?? ""), "then")}.`,
-      operation: { op: "applyPack", discipline: resume.discipline, stage: resume.stage },
+      operation: {
+        op: "applyPack",
+        discipline: resume.discipline,
+        ...(resume.track ? { track: resume.track } : {}),
+        stage: resume.stage,
+      },
     },
   ];
 };
@@ -735,7 +740,7 @@ export function advise(input: AnalysisInput): Advice {
   const context: Context = {
     ...input,
     job,
-    pack: DISCIPLINE_PACKS[resume.discipline],
+    pack: packFor(resume),
     vocabulary: vocabularyFor(resume.discipline, resume.target?.added),
     lineList: linesOf(resolved).filter((line) => !isBlank(line.text)),
   };

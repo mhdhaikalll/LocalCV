@@ -1,0 +1,114 @@
+/*
+ * Design tokens. The Mantine side is in src/app/theme.ts.
+ *
+ * The look is kuih lapis: a steamed cake of bright layers. A resume is a stack
+ * of sections, so each section owns a layer colour, and that colour follows it
+ * from the landing page to the outline and the check. Everything around the
+ * layers is a quiet plum-grey, so the colour always means something.
+ *
+ * Text on a layer is `--lapis-ink`: at least 6.3:1 on every layer, and
+ * `--lapis-ink-soft` at least 5:1, in both schemes.
+ */
+:root,
+[data-mantine-color-scheme="light"] {
+  --lapis-rose: #f789ae;
+  --lapis-pandan: #79c76f;
+  --lapis-telang: #8ea6f6;
+  --lapis-corn: #f8cf52;
+  --lapis-ubi: #b195ec;
+  --lapis-jingga: #f79f66;
+  --lapis-selasih: #62c8cf;
+  --lapis-gula: #cf9468;
+  --lapis-santan: #fdf3f7;
+  --lapis-ink: #2a0f24;
+  --lapis-ink-soft: #4a2440;
+  /* The one strong button on a layer. */
+  --lapis-press: #2a0f24;
+  --lapis-press-text: #ffffff;
+  --lapis-well: rgb(255 255 255 / 0.62);
+  --lapis-line: rgb(42 15 36 / 0.2);
+
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-muted: #faf8fa;
+  --color-surface-sunken: #f4f0f4;
+  --color-border: #e8e1e8;
+  --color-border-strong: #cdc1cc;
+  --color-text: #2b1a28;
+  /* 6.4:1 on white, 5.6:1 on the sunken surface. */
+  --color-text-muted: #6c5a69;
+  --color-heading: #230f20;
+  --color-backdrop: #faf8fa;
+  --color-stage: #ece6ec;
+  /* Used as text: 9.4:1 on white. */
+  --color-primary: #7d1f5e;
+  --color-primary-soft: #fbe6ef;
+  --color-primary-ring: #c2337a;
+  --color-danger: #c92a2a;
+  --shadow-raised: 0 1px 2px rgb(43 15 36 / 0.07);
+  --shadow-card: 0 1px 2px rgb(43 15 36 / 0.05), 0 14px 32px -18px rgb(43 15 36 / 0.28);
+  --shadow-page: 0 1px 3px rgb(43 15 36 / 0.12), 0 14px 34px -14px rgb(43 15 36 / 0.26);
+  --shadow-float: 0 2px 6px rgb(43 15 36 / 0.1), 0 18px 44px -12px rgb(43 15 36 / 0.32);
+  color-scheme: light;
+}
+
+/* The same cake at night: deeper layers on aubergine, light text on them. */
+[data-mantine-color-scheme="dark"] {
+  --lapis-rose: #8e2f58;
+  --lapis-pandan: #25663a;
+  --lapis-telang: #37479c;
+  --lapis-corn: #6f5312;
+  --lapis-ubi: #583c93;
+  --lapis-jingga: #8a431c;
+  --lapis-selasih: #125e68;
+  --lapis-gula: #6b4228;
+  --lapis-santan: #2c202f;
+  --lapis-ink: #fff3f9;
+  --lapis-ink-soft: #f3d9e6;
+  --lapis-press: #ffe3ee;
+  --lapis-press-text: #2a0f24;
+  --lapis-well: rgb(20 8 18 / 0.34);
+  --lapis-line: rgb(255 243 249 / 0.24);
+
+  --color-surface: #211924;
+  --color-surface-raised: #2b2130;
+  --color-surface-muted: #1b141d;
+  --color-surface-sunken: #150f17;
+  --color-border: #3f3143;
+  --color-border-strong: #5c4a61;
+  --color-text: #f4edf3;
+  /* 7.8:1 on the surface, 7.1:1 on the raised surface. */
+  --color-text-muted: #bbabb9;
+  --color-heading: #fff8fd;
+  --color-backdrop: #1b141d;
+  --color-stage: #110b13;
+  /* Used as text: 8.9:1 on the surface. */
+  --color-primary: #f7a3c4;
+  --color-primary-soft: #472238;
+  --color-primary-ring: #f38db5;
+  --color-danger: #ff9b9b;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 14px 32px -18px rgb(0 0 0 / 0.7);
+  --shadow-page: 0 1px 3px rgb(0 0 0 / 0.45), 0 14px 34px -14px rgb(0 0 0 / 0.7);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.4), 0 18px 44px -12px rgb(0 0 0 / 0.8);
+  color-scheme: dark;
+}
+
+:root {
+  --background: var(--color-backdrop);
+  --foreground: var(--color-text);
+  --font-body: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-title: var(--font-display), var(--font-body);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* A section's layer, wherever it is drawn. */
+[data-layer="rose"] { --layer: var(--lapis-rose); }
+[data-layer="pandan"] { --layer: var(--lapis-pandan); }
+[data-layer="telang"] { --layer: var(--lapis-telang); }
+[data-layer="corn"] { --layer: var(--lapis-corn); }
+[data-layer="ubi"] { --layer: var(--lapis-ubi); }
+[data-layer="jingga"] { --layer: var(--lapis-jingga); }
+[data-layer="selasih"] { --layer: var(--lapis-selasih); }
+[data-layer="gula"] { --layer: var(--lapis-gula); }
+[data-layer="santan"] { --layer: var(--lapis-santan); }

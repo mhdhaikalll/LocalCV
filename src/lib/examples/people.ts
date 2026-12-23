@@ -255,6 +255,159 @@ Nice to have
 - Transfer pricing`,
     },
   },
+  marketing: {
+    name: "Nadia Contoh",
+    headline: "Digital Marketing Executive",
+    location: "Kuala Lumpur",
+    website: "https://example.com/nadia",
+    summary:
+      "Digital marketer with five years in retail and property, running search, social and email. I plan from the numbers and write most of the copy myself.",
+    jobs: [
+      {
+        title: "Senior Digital Marketing Executive",
+        organisation: "Rumah Contoh Living",
+        location: "Kuala Lumpur",
+        start: "May 2022",
+        fields: { budget: "RM400,000 a year", channels: "Google Ads, Meta Ads, email", market: "Malaysia" },
+        points: [
+          "Grew online orders from 900 to 2,300 a month in one year, through search and email.",
+          "Cut cost per lead by 31% after testing 14 landing pages against the old one.",
+          "Launched a loyalty programme that brought 26% of customers back within 90 days.",
+          "Planned a Raya campaign with two agencies, 8% under its RM60,000 budget.",
+        ],
+      },
+      {
+        title: "Marketing Executive",
+        organisation: "Butik Contoh",
+        location: "Petaling Jaya",
+        start: "Jan 2020",
+        end: "Apr 2022",
+        fields: { budget: "RM80,000 a year", channels: "Instagram, TikTok, in-store" },
+        points: [
+          "Increased Instagram followers from 4,000 to 21,000 with three short videos a week.",
+          "Wrote a weekly newsletter for 9,500 subscribers, opened by 34% on average.",
+        ],
+      },
+    ],
+    projects: [
+      {
+        title: "Pasar Malam Online",
+        fields: { channels: "TikTok, live selling", budget: "RM12,000", result: "3,400 orders in two weeks" },
+        points: ["Brought 18 small sellers onto one live show, watched by 46,000 people."],
+      },
+    ],
+    skills: {
+      Marketing: ["SEO", "Paid media", "Email marketing", "Copywriting", "Campaign management"],
+      Tools: ["Google Analytics", "Google Ads", "Meta Ads", "HubSpot", "Canva"],
+    },
+    certifications: [
+      { name: "Google Ads Search Certification", issuer: "Google", date: "Mar 2024" },
+    ],
+    education: [
+      {
+        title: "Bachelor of Business (Hons) in Marketing",
+        organisation: "Universiti Contoh",
+        start: "2016",
+        end: "2019",
+        fields: { cgpa: "3.55 / 4.00" },
+      },
+    ],
+    languages: ["Malay (native)", "English (professional)"],
+    jobPost: {
+      jobTitle: "Assistant Marketing Manager",
+      company: "Contoh Wellness",
+      description: `Assistant Marketing Manager
+
+You will plan and run our campaigns online and in store.
+
+Requirements
+- At least 4 years of digital marketing experience
+- Google Ads, Meta Ads and SEO
+- Google Analytics and campaign reporting
+- Managing agencies and a marketing budget
+
+Nice to have
+- Marketing automation
+- Influencer marketing`,
+    },
+  },
+  engineering: {
+    name: "Arjun Contoh",
+    headline: "Mechanical Engineer",
+    location: "Bayan Lepas, Pulau Pinang",
+    summary:
+      "Mechanical engineer with six years in electronics manufacturing, covering line maintenance, tooling and new equipment. Registered with the Board of Engineers Malaysia.",
+    jobs: [
+      {
+        title: "Senior Mechanical Engineer",
+        organisation: "Pulau Elektronik",
+        location: "Bayan Lepas",
+        start: "Jul 2021",
+        fields: { industry: "Electronics manufacturing", plant: "4 lines, 320 staff", standard: "ISO 9001, IATF 16949" },
+        points: [
+          "Reduced unplanned downtime on four assembly lines by 28%, by moving to vibration-based maintenance.",
+          "Designed a pick-up jig in SolidWorks that cut changeover from 45 minutes to 12.",
+          "Commissioned a RM3.2 million conformal coating line two weeks ahead of schedule.",
+          "Trained 9 technicians in root cause analysis, which halved repeat faults in a year.",
+        ],
+      },
+      {
+        title: "Maintenance Engineer",
+        organisation: "Kilang Contoh Plastik",
+        location: "Prai",
+        start: "Feb 2019",
+        end: "Jun 2021",
+        fields: { industry: "Injection moulding", plant: "22 machines" },
+        points: [
+          "Planned preventive maintenance for 22 injection moulding machines and 3 chillers.",
+          "Saved RM96,000 a year in electricity by fixing compressed air leaks and resetting pressure.",
+        ],
+      },
+    ],
+    projects: [
+      {
+        title: "Solar-Powered Grain Dryer",
+        fields: { role: "Design lead, 4 students", stack: "SolidWorks, ANSYS" },
+        points: ["Designed and tested a 50 kg dryer that reached 14% moisture in 6 hours."],
+      },
+    ],
+    skills: {
+      Engineering: ["Preventive maintenance", "Mechanical design", "Root cause analysis", "Commissioning"],
+      Software: ["SolidWorks", "AutoCAD", "ANSYS", "Minitab"],
+      Standards: ["ISO 9001", "IATF 16949"],
+    },
+    certifications: [
+      { name: "Graduate Engineer", issuer: "Board of Engineers Malaysia", date: "2019" },
+      { name: "Six Sigma Green Belt", issuer: "Pusat Latihan Contoh", date: "2023" },
+    ],
+    education: [
+      {
+        title: "Bachelor of Mechanical Engineering (Hons)",
+        organisation: "Universiti Contoh",
+        start: "2014",
+        end: "2018",
+        fields: { cgpa: "3.42 / 4.00" },
+      },
+    ],
+    languages: ["Tamil (native)", "English (professional)", "Malay (professional)"],
+    jobPost: {
+      jobTitle: "Lead Maintenance Engineer",
+      company: "Contoh Medical Devices",
+      description: `Lead Maintenance Engineer
+
+You will keep our moulding and assembly lines running in Kulim.
+
+Requirements
+- Degree in Mechanical Engineering, registered with BEM
+- At least 5 years of experience in manufacturing
+- Preventive maintenance and root cause analysis
+- Lean manufacturing and ISO 13485
+
+Nice to have
+- PLC programming
+- SolidWorks`,
+    },
+  },
   general: {
     name: "Kavitha Contoh",
     headline: "Operations Coordinator",

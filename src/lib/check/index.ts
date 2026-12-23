@@ -1,4 +1,4 @@
-import { DISCIPLINE_PACKS, vocabularyFor, type RubricCheck } from "@/lib/disciplines";
+import { packFor, vocabularyFor, type RubricCheck } from "@/lib/disciplines";
 import type { ResolvedResume, SectionRole } from "@/lib/model";
 import {
   hasFigure,
@@ -45,7 +45,7 @@ export function checkResume(
   const items: CheckItem[] = [];
   const add = (item: CheckItem | undefined) => item && items.push(item);
   const { contact, sections } = resolved;
-  const pack = DISCIPLINE_PACKS[resume.discipline];
+  const pack = packFor(resume);
   const work = lines.filter(isWork);
   const withRole = (role: SectionRole) => sections.filter((section) => section.role === role);
 

@@ -1,5 +1,5 @@
-import { DISCIPLINE_PACKS } from "@/lib/disciplines";
-import type { SectionRole } from "@/lib/model";
+import { allRecipeSections } from "@/lib/disciplines";
+import { headingIn, type SectionRole } from "@/lib/model";
 
 export type FileRole = SectionRole | "contact";
 
@@ -71,10 +71,9 @@ export function headingRole(text: string): FileRole | undefined {
   if (text.length > 60 || /\d/.test(text)) return undefined;
   if (!known) {
     known = new Map();
-    for (const pack of Object.values(DISCIPLINE_PACKS)) {
-      for (const recipe of Object.values(pack.recipes)) {
-        for (const { role, title } of recipe) known.set(key(title), role);
-      }
+    for (const { role, title } of allRecipeSections()) {
+      known.set(key(title), role);
+      known.set(key(headingIn("ms", title)), role);
     }
     for (const [role, names] of Object.entries(HEADINGS)) {
       for (const name of names.split(",")) known.set(key(name), role as FileRole);

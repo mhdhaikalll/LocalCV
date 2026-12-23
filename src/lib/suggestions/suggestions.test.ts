@@ -27,6 +27,8 @@ const GOOD: Record<DisciplineId, string> = {
   it: "Cut page load from 4 s to 1.2 s by adding a Redis cache",
   hr: "Filled 38 production roles in 10 weeks through referrals",
   accounting: "Reconciled 45 vendor accounts a month, clearing RM210,000 in old differences",
+  marketing: "Grew online orders from 900 to 2,300 a month through search and email",
+  engineering: "Reduced unplanned downtime on four lines by 28% with vibration checks",
 };
 
 describe.each(FIELDS)("%s", (field) => {
@@ -92,6 +94,8 @@ const TERMS: Record<DisciplineId, { shown: string; hidden: string; missing: stri
   it: { shown: "React", hidden: "Docker", missing: "Kubernetes" },
   hr: { shown: "Payroll", hidden: "Onboarding", missing: "Workday" },
   accounting: { shown: "SAP", hidden: "Bank reconciliation", missing: "Power BI" },
+  marketing: { shown: "SEO", hidden: "Copywriting", missing: "HubSpot" },
+  engineering: { shown: "AutoCAD", hidden: "Commissioning", missing: "SolidWorks" },
 };
 
 describe("wording", () => {

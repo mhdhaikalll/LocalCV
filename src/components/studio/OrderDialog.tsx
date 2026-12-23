@@ -2,25 +2,34 @@
 
 import { useMemo, useState } from "react";
 import { Button, Group, Modal, Select, SimpleGrid, Stack, Text } from "@mantine/core";
-import { applyPack, DISCIPLINE_PACKS, proposePack, suggestStage } from "@/lib/disciplines";
+import {
+  applyPack,
+  DISCIPLINE_PACKS,
+  FIELD_ORDER,
+  packFor,
+  proposePack,
+  suggestStage,
+} from "@/lib/disciplines";
 import type { DisciplineId, Stage } from "@/lib/model";
 import { STAGES } from "./stages";
 import { announce } from "./studio-ui";
+import { TrackSelect } from "./TrackSelect";
 import { act, useProfile, useResume } from "./workspace";
 
 function Proposal({ onClose }: { onClose: () => void }) {
   const profile = useProfile((current) => current);
   const resume = useResume((current) => current);
   const [discipline, setDiscipline] = useState<DisciplineId>(resume.discipline);
+  const [track, setTrack] = useState(resume.track);
   // "General" is where everyone starts, so nothing has been chosen yet.
   const [stage, setStage] = useState<Stage>(
     resume.discipline === "general" ? suggestStage(profile).stage : resume.stage,
   );
   const proposal = useMemo(
-    () => proposePack(profile, resume, discipline, stage),
-    [profile, resume, discipline, stage],
+    () => proposePack(profile, resume, { discipline, track, stage }),
+    [profile, resume, discipline, track, stage],
   );
-  const pack = DISCIPLINE_PACKS[discipline];
+  const pack = packFor({ discipline, track });
   const oldTitles = new Set(proposal.before.map((row) => row.title));
 
   return (
@@ -29,10 +38,15 @@ function Proposal({ onClose }: { onClose: () => void }) {
         <Select
           label="Field"
           allowDeselect={false}
-          data={Object.values(DISCIPLINE_PACKS).map(({ id, label }) => ({ value: id, label }))}
+          data={FIELD_ORDER.map((id) => ({ value: id, label: DISCIPLINE_PACKS[id].label }))}
           value={discipline}
-          onChange={(value) => value && setDiscipline(value as DisciplineId)}
+          onChange={(value) => {
+            if (!value || value === discipline) return;
+            setDiscipline(value as DisciplineId);
+            setTrack(undefined);
+          }}
         />
+        <TrackSelect discipline={discipline} value={track} onChange={setTrack} />
         <Select
           label="Career stage"
           allowDeselect={false}
@@ -78,8 +92,8 @@ function Proposal({ onClose }: { onClose: () => void }) {
         </Button>
         <Button
           onClick={() => {
-            act((ws, resumeId) => applyPack(ws, resumeId, discipline, stage));
-            announce("Order applied");
+            act((ws, resumeId) => applyPack(ws, resumeId, { discipline, track, stage }));
+            announce("Order applied", "undo");
             onClose();
           }}
         >

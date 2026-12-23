@@ -40,7 +40,12 @@ const ResumeBody = z.strictObject({ sections: z.array(SectionBody).max(30) });
 const JobBody = z.strictObject({ title: short, post: z.string().max(12_000) });
 const requirements = z.array(z.string().max(400)).max(8);
 
-const common = { discipline: DisciplineIdSchema, stage: StageSchema };
+const common = {
+  discipline: DisciplineIdSchema,
+  /** A speciality of the field. One it does not have is ignored. */
+  track: z.string().max(40).optional(),
+  stage: StageSchema,
+};
 
 export const AiRequestSchema = z.discriminatedUnion("task", [
   /** Up to three wordings of one point. */

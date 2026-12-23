@@ -96,7 +96,7 @@ export const LineRow = memo(function LineRow({
 
   const setHidden = (value: boolean) => {
     act((ws, resumeId) => model.setHidden(ws, resumeId, id, value));
-    announce(value ? `${label} hidden in this resume` : `${label} shown`);
+    announce(value ? `${label} hidden in this resume` : `${label} shown`, "undo");
   };
 
   return (

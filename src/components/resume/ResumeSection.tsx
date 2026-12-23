@@ -1,14 +1,12 @@
 import { memo, type CSSProperties, type ReactNode } from "react";
+import { isBlank, textKey, type DateFormat, type Entry, type Language } from "@/lib/model";
 import {
-  formatDate,
-  isBlank,
-  textKey,
-  type DateFormat,
-  type DateValue,
-  type Entry,
-} from "@/lib/model";
-import {
+  credentialText,
+  entryText,
+  joinTexts,
+  linkText,
   webHref,
+  type EntryLine,
   type EntryTokens,
   type PageMetrics,
   type Piece,
@@ -27,22 +25,9 @@ const LIST_STYLES = {
   none: "none",
 } as const;
 
-function dateRange(
-  entry: { start?: DateValue; end?: DateValue; current?: boolean },
-  format: DateFormat,
-): string {
-  return [
-    entry.start && formatDate(entry.start, format),
-    entry.current ? "Present" : entry.end && formatDate(entry.end, format),
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(" – ");
-}
-
 function Link({ link, color }: { link: { url: string; label: string }; color: string }) {
-  const url = link.url.trim();
-  const href = webHref(url);
-  const text = link.label.trim() || url;
+  const href = webHref(link.url.trim());
+  const text = linkText(link);
   if (!text) return null;
   return (
     // Verification addresses are long and unbroken; a side column is narrow.
@@ -63,40 +48,27 @@ function EntryHead({
   style,
   page,
   dateFormat,
+  language,
 }: {
   entry: Entry;
   style: EntryTokens;
   page: PageMetrics;
   dateFormat: DateFormat;
+  language: Language;
 }) {
   const size = page.fontSize * style.textSize;
   const meta: CSSProperties = { margin: 0, fontSize: pt(size * 0.92), color: META };
   const prose: CSSProperties = { margin: 0, textAlign: style.align };
 
-  const title = isBlank(entry.title) ? null : (
-    <span data-edit={`text:${textKey(entry.id, "title")}`}>
-      <RichTextView text={entry.title} linkColor={page.accentColor} />
-    </span>
-  );
-  const organisation = entry.organisation.trim() || null;
-  const [first, second] =
-    style.order === "role" ? [title, organisation] : [organisation, title];
-  const heading = first ?? second;
-  const subheading = first ? second : null;
-
-  const dates = dateRange(entry, dateFormat);
-  const location = style.location ? entry.location.trim() : "";
-  const below = [style.dates === "below" ? dates : "", location].filter(Boolean).join(" · ");
-  const fields = entry.fields.filter((field) => field.value.trim());
-  // "Field of study" reads as part of the degree, not as a labelled fact.
-  const factText = (field: (typeof fields)[number]) =>
-    field.key === "field" || !field.label.trim()
-      ? field.value.trim()
-      : `${field.label.trim()}: ${field.value.trim()}`;
+  const { heading, subheading, dates, below, facts } = entryText(entry, style, dateFormat, language);
+  const line = ({ text, key }: EntryLine) => {
+    const view = <RichTextView text={text} linkColor={page.accentColor} />;
+    return key ? <span data-edit={`text:${key}`}>{view}</span> : view;
+  };
 
   return (
     <>
-      {heading || (dates && style.dates !== "below") ? (
+      {heading || dates ? (
         <div
           style={{
             display: "flex",
@@ -115,27 +87,21 @@ function EntryHead({
                 color: "#111827",
               }}
             >
-              {heading}
+              {line(heading)}
             </h3>
           ) : null}
-          {dates && style.dates !== "below" ? (
+          {dates ? (
             <span style={{ ...meta, fontWeight: 600, whiteSpace: "nowrap" }}>{dates}</span>
           ) : null}
         </div>
       ) : null}
-      {subheading ? <p style={prose}>{subheading}</p> : null}
+      {subheading ? <p style={prose}>{line(subheading)}</p> : null}
       {below ? <p style={meta}>{below}</p> : null}
-      {fields.length ? (
-        style.fields === "inline" ? (
-          <p style={meta}>{fields.map(factText).join(" · ")}</p>
-        ) : (
-          fields.map((field) => (
-            <p key={field.key} style={meta}>
-              {factText(field)}
-            </p>
-          ))
-        )
-      ) : null}
+      {facts.map((fact, i) => (
+        <p key={i} style={meta}>
+          {fact}
+        </p>
+      ))}
       {isBlank(entry.summary) ? null : (
         <p style={prose} data-edit={`text:${textKey(entry.id, "summary")}`}>
           <RichTextView text={entry.summary} linkColor={page.accentColor} />
@@ -146,10 +112,6 @@ function EntryHead({
   );
 }
 
-function joined(items: readonly { text: string }[]): string {
-  return items.map((item) => item.text.trim()).join(", ");
-}
-
 interface PieceProps {
   piece: Piece;
   /** Space above; zero at the top of a page. */
@@ -157,9 +119,10 @@ interface PieceProps {
   section: SectionLayout;
   page: PageMetrics;
   dateFormat: DateFormat;
+  language: Language;
 }
 
-function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): ReactNode {
+function PieceView({ piece, gap, section, page, dateFormat, language }: PieceProps): ReactNode {
   const { style } = section;
   const box = (
     edit: string,
@@ -206,7 +169,13 @@ function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): React
     case "entry":
       return box(
         `item:${piece.entry.id}`,
-        <EntryHead entry={piece.entry} style={piece.style} page={page} dateFormat={dateFormat} />,
+        <EntryHead
+          entry={piece.entry}
+          style={piece.style}
+          page={page}
+          dateFormat={dateFormat}
+          language={language}
+        />,
         { fontSize: pt(page.fontSize * piece.style.textSize) },
       );
 
@@ -214,7 +183,7 @@ function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): React
       if (piece.layout === "inline") {
         return box(
           `section:${section.id}`,
-          joined(piece.groups.flatMap((group) => group.skills)),
+          joinTexts(piece.groups.flatMap((group) => group.skills)),
           undefined,
           "p",
         );
@@ -229,7 +198,7 @@ function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): React
                 <strong style={{ color: page.headingColor }}>{group.title.trim()}:</strong>{" "}
               </>
             ) : null}
-            {joined(group.skills)}
+            {joinTexts(group.skills)}
           </>,
           undefined,
           "p",
@@ -244,7 +213,7 @@ function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): React
                 {group.title.trim()}
               </strong>
             ) : null}
-            {joined(group.skills)}
+            {joinTexts(group.skills)}
           </div>
         )),
         {
@@ -256,14 +225,13 @@ function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): React
 
     case "credential": {
       const { item } = piece;
-      const date = item.date ? formatDate(item.date, dateFormat) : "";
+      const { name, rest } = credentialText(item, dateFormat, language);
       return box(
         `item:${item.id}`,
         <>
           <p style={{ margin: 0 }}>
-            {item.name.trim() ? <strong>{item.name.trim()}</strong> : null}
-            {item.issuer.trim() ? `${item.name.trim() ? " — " : ""}${item.issuer.trim()}` : ""}
-            {date ? ` (${date})` : ""}
+            {name ? <strong>{name}</strong> : null}
+            {rest}
           </p>
           {item.note.trim() ? (
             <p style={{ margin: 0, fontSize: "0.92em", color: META }}>{item.note.trim()}</p>
@@ -274,7 +242,7 @@ function PieceView({ piece, gap, section, page, dateFormat }: PieceProps): React
     }
 
     case "list":
-      return box(`section:${section.id}`, joined(piece.items), undefined, "p");
+      return box(`section:${section.id}`, joinTexts(piece.items), undefined, "p");
 
     case "references":
       return box(
@@ -364,6 +332,7 @@ export const ResumeSection = memo(function ResumeSection({
   topOfColumn,
   page,
   dateFormat,
+  language,
   timeline,
 }: {
   section: SectionLayout;
@@ -372,6 +341,7 @@ export const ResumeSection = memo(function ResumeSection({
   topOfColumn: boolean;
   page: PageMetrics;
   dateFormat: DateFormat;
+  language: Language;
   timeline: boolean;
 }) {
   const pieces = section.pieces.slice(from, to);
@@ -384,6 +354,7 @@ export const ResumeSection = memo(function ResumeSection({
       section={section}
       page={page}
       dateFormat={dateFormat}
+      language={language}
     />
   );
 
@@ -435,6 +406,7 @@ export const ResumeSection = memo(function ResumeSection({
                   section={section}
                   page={page}
                   dateFormat={dateFormat}
+                  language={language}
                 />
               ) : (
                 view(head)

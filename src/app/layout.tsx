@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Gabarito, Inter } from "next/font/google";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { WebAnalytics } from "@/components/analytics/WebAnalytics";
 import { SITE } from "@/lib/seo/site";
@@ -11,8 +11,22 @@ import "@mantine/core/styles.css";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const sans = Plus_Jakarta_Sans({
+/**
+ * Everything that is read or pressed: drawn so that similar letters stay apart.
+ * Next has no measurements for this family, so it cannot make the size-matched
+ * fallback itself; ours is the `@font-face` in `styles/base.css`.
+ */
+const sans = Atkinson_Hyperlegible_Next({
   variable: "--font-sans",
+  subsets: ["latin"],
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Atkinson Hyperlegible Next Fallback"],
+});
+
+/** Headlines and the name. */
+const display = Gabarito({
+  variable: "--font-display",
   subsets: ["latin"],
   display: "swap",
 });
@@ -82,15 +96,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#141210" },
+    { media: "(prefers-color-scheme: light)", color: "#f789ae" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b141d" },
   ],
   colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${resumeFont.variable} h-full antialiased`} {...mantineHtmlProps}>
+    <html lang="en" className={`${sans.variable} ${display.variable} ${resumeFont.variable} h-full antialiased`} {...mantineHtmlProps}>
       <head>
         {/* Runs before first paint, so a reload in dark mode never flashes the
             light palette. Defaults to light on purpose: for a document builder,

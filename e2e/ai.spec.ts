@@ -96,7 +96,7 @@ test("a wording is accepted in one click and one undo, and a made-up claim is no
   await panel.getByRole("button", { name: "Use wording 1" }).click();
   await expect(point(page)).toHaveText("J1P1 Closed monthly accounts for four entities with RM60 million revenue");
   await expect(panel).toHaveCount(0);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(point(page)).toHaveText(original);
   expect(sent[0]).not.toMatch(/Nur|example\.com|345|nur-contoh/);
 });
@@ -137,7 +137,7 @@ for (const [name, result, message] of FAILURES) {
     await expect(panel).toContainText("Nothing was changed.");
     await expect(announcer(page)).toContainText(message);
     expect(await saved(page)).toEqual(before);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
     await panel.getByRole("button", { name: "Close" }).click();
     await expect(panel).toHaveCount(0);
   });
@@ -203,7 +203,7 @@ test("tailoring suggests changes, accepts the safe ones together, and leaves the
   await expect(preview).toContainText("Trained twelve colleagues on SAP");
   await expect(preview).not.toContainText("J1P1");
   await expect(preview).not.toContainText("Oracle");
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(preview).toContainText("J1P1");
   await expect(preview).not.toContainText("Trained twelve colleagues");
   expect(sent[0]).not.toMatch(/Nur Contoh|nur@|345|boss@company/);

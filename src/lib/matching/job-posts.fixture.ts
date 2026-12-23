@@ -459,4 +459,281 @@ Requirements
 
 Bonus based on performance.`,
   },
+  {
+    id: "marketing-digital",
+    discipline: "marketing",
+    skills: [
+      "Google Ads", "Meta Ads", "TikTok Ads", "SEO", "Google Analytics", "Google Tag Manager",
+      "landing pages", "A/B testing", "lead generation", "ROAS", "Looker Studio", "HubSpot", "keyword research",
+    ],
+    filler: ["energetic", "vibrant", "parking", "team player"],
+    text: `Digital Marketing Executive
+Bangsar South, Kuala Lumpur
+
+About the role
+We are an energetic property group with a vibrant culture, looking for someone to run our paid channels.
+
+Responsibilities
+- Plan and run Google Ads, Meta Ads and TikTok Ads for lead generation
+- Improve SEO through keyword research and better pages
+- Set up tracking in Google Analytics and Google Tag Manager
+- Build landing pages and improve them with A/B testing
+- Report on ROAS and cost per lead every week in Looker Studio
+
+Requirements
+- Degree in Marketing, Business or a related field
+- At least 2 years of experience in digital marketing
+- A team player with good English and Mandarin
+
+Preferred
+- Experience with HubSpot
+
+Benefits
+- Free parking and medical coverage`,
+  },
+  {
+    id: "marketing-content",
+    discipline: "marketing",
+    skills: [
+      "content calendar", "copywriting", "Instagram", "TikTok", "video editing", "CapCut", "Canva",
+      "Adobe Photoshop", "community management", "influencer marketing", "Xiaohongshu", "Bahasa Malaysia",
+    ],
+    filler: ["fun", "snacks", "creative thinker", "deadlines"],
+    text: `Social Media & Content Executive
+
+You will be the voice of our skincare brand.
+
+What you will do
+- Own the content calendar for Instagram, TikTok and Xiaohongshu
+- Handle copywriting in English and Bahasa Malaysia
+- Shoot short clips and do the video editing in CapCut
+- Design posts in Canva and Adobe Photoshop
+- Look after community management and influencer marketing
+
+Who you are
+- Diploma or degree in Mass Communication, Marketing or similar
+- 1 to 3 years of experience in social media
+- A creative thinker who meets deadlines
+
+Perks
+- A fun office with snacks`,
+  },
+  {
+    id: "marketing-brand",
+    discipline: "marketing",
+    skills: [
+      "brand management", "market research", "product launches", "trade marketing", "advertising agency",
+      "marketing budget", "integrated campaigns", "competitor analysis",
+    ],
+    filler: ["fast moving", "travel", "car allowance", "own transport"],
+    text: `Assistant Brand Manager
+Shah Alam
+
+Job description
+- Support brand management for our biscuit range, from planning to results
+- Lead product launches with sales and supply chain
+- Carry out market research and competitor analysis
+- Work with our advertising agency on integrated campaigns
+- Plan trade marketing with key retailers
+- Track the marketing budget each month
+
+Job requirements
+- Degree in Marketing or Business Administration
+- Minimum 4 years of experience in a fast moving consumer goods company
+- Willing to travel, with own transport
+
+We offer
+- Car allowance`,
+  },
+  {
+    id: "marketing-comms",
+    discipline: "marketing",
+    skills: [
+      "public relations", "press releases", "media relations", "crisis communications", "event management",
+      "corporate communications", "internal communications", "copywriting", "stakeholder management",
+    ],
+    filler: ["prestigious", "office hours", "dental", "resilient"],
+    text: `Senior Executive, Corporate Communications
+
+A prestigious hospital group is looking for a communicator.
+
+Key responsibilities
+- Write press releases and manage media relations
+- Plan public relations activities across 4 hospitals
+- Prepare crisis communications with senior management
+- Handle internal communications for 3,000 staff
+- Event management for launches and health talks
+
+Requirements
+- Degree in Communications, Journalism or Public Relations
+- At least 5 years of experience in corporate communications
+- Strong copywriting and stakeholder management
+- Resilient under pressure
+
+Benefits
+- Regular office hours, medical and dental`,
+  },
+  {
+    id: "marketing-crm",
+    discipline: "marketing",
+    skills: [
+      "CRM", "email marketing", "marketing automation", "customer segmentation", "Klaviyo", "Shopify", "SQL",
+      "customer retention", "loyalty programme", "A/B testing", "e-commerce",
+    ],
+    filler: ["rocket", "hoodie", "ambitious", "hybrid"],
+    text: `CRM & Lifecycle Marketing Specialist (Hybrid)
+
+We are an ambitious fashion label growing like a rocket.
+
+Your work
+- Own email marketing and marketing automation in Klaviyo
+- Build customer segmentation from our Shopify and CRM data
+- Raise customer retention through our loyalty programme
+- Run A/B testing on subject lines and offers
+
+Must have
+- 3 years of experience in e-commerce or retail
+- Comfortable with SQL
+
+Extras
+- A hoodie on your first day`,
+  },
+  {
+    id: "engineering-civil",
+    discipline: "engineering",
+    skills: [
+      "site supervision", "AutoCAD", "Microsoft Project", "quantity take-off", "method statements", "drainage",
+      "road works", "CIDB Green Card", "progress claims", "subcontractors", "JKR", "ITP", "BEM",
+    ],
+    filler: ["hardworking", "hostel", "allowance", "able to start immediately"],
+    text: `Site Engineer (Civil)
+Kuantan, Pahang
+
+Job scope
+- Site supervision of road works and drainage for a highway package
+- Coordinate subcontractors and check their progress claims
+- Prepare method statements and ITP to JKR requirements
+- Do quantity take-off from AutoCAD drawings
+- Update the programme in Microsoft Project
+
+Requirements
+- Degree in Civil Engineering, registered with BEM
+- Minimum 3 years of experience on site
+- Valid CIDB Green Card
+- Hardworking and able to start immediately
+
+Benefits
+- Hostel and site allowance`,
+  },
+  {
+    id: "engineering-structural",
+    discipline: "engineering",
+    skills: [
+      "structural design", "reinforced concrete", "Eurocode", "ETABS", "Tekla", "Revit", "BIM", "foundation design",
+      "authority submissions", "professional engineer", "tender documents", "UBBL",
+    ],
+    filler: ["consultancy", "five-day week", "bonus", "meticulous"],
+    text: `Structural Design Engineer
+
+An established consultancy with a five-day week.
+
+You will
+- Carry out structural design of reinforced concrete and steel buildings to Eurocode
+- Model in ETABS and Tekla, and coordinate through BIM in Revit
+- Prepare foundation design and tender documents
+- Support authority submissions and compliance with UBBL
+
+You have
+- Degree in Civil or Structural Engineering
+- At least 4 years of design experience
+- A meticulous eye
+
+Preferred
+- Working towards professional engineer status
+
+We offer a yearly bonus.`,
+  },
+  {
+    id: "engineering-manufacturing",
+    discipline: "engineering",
+    skills: [
+      "process engineering", "lean manufacturing", "Six Sigma Green Belt", "SPC", "FMEA", "root cause analysis", "Minitab",
+      "yield improvement", "design of experiments", "IATF 16949", "new product introduction",
+    ],
+    filler: ["shift allowance", "canteen", "dynamic", "multinational"],
+    text: `Process Engineer
+Bayan Lepas, Penang
+
+A dynamic multinational making automotive electronics.
+
+Responsibilities
+- Process engineering for two moulding and assembly lines
+- Lead yield improvement using SPC and design of experiments
+- Carry out root cause analysis and keep the FMEA up to date
+- Support new product introduction
+
+Requirements
+- Degree in Mechanical, Manufacturing or Materials Engineering
+- 2 or more years of experience in a factory
+- Working knowledge of IATF 16949 and lean manufacturing
+
+Good to have
+- Six Sigma green belt and Minitab
+
+Benefits
+- Shift allowance and subsidised canteen`,
+  },
+  {
+    id: "engineering-electrical",
+    discipline: "engineering",
+    skills: [
+      "PLC", "SCADA", "Siemens TIA Portal", "instrumentation", "commissioning", "switchgear", "preventive maintenance",
+      "chargeman", "VSD", "AutoCAD",
+    ],
+    filler: ["standby", "palm oil", "uniform", "independent"],
+    text: `Electrical & Automation Engineer
+
+Our client runs palm oil refineries in Johor.
+
+Duties
+- Program and troubleshoot PLC and SCADA systems in Siemens TIA Portal
+- Commissioning of new panels, instrumentation and VSD
+- Plan preventive maintenance for switchgear
+- Update drawings in AutoCAD
+
+Qualifications
+- Degree or diploma in Electrical Engineering
+- At least 3 years of experience in a plant
+- Independent, and willing to be on standby
+
+Advantage
+- Chargeman certificate
+
+Uniform provided.`,
+  },
+  {
+    id: "engineering-mechanical",
+    discipline: "engineering",
+    skills: [
+      "HVAC", "Revit", "AutoCAD", "MEP", "tender", "piping", "fire protection", "project planning",
+      "health and safety", "testing and commissioning", "cost control",
+    ],
+    filler: ["landmark", "transport", "motivated", "insurance"],
+    text: `Mechanical Project Engineer (MEP)
+
+Join us on landmark buildings in the Klang Valley.
+
+What you will do
+- Manage HVAC, piping and fire protection works from tender to handover
+- Review drawings in Revit and AutoCAD
+- Lead project planning, cost control and testing and commissioning
+- Keep the site to health and safety rules
+
+What we need
+- Degree in Mechanical Engineering
+- 5 years of experience in building services
+- Motivated, with own transport
+
+Medical insurance provided.`,
+  },
 ];

@@ -8,7 +8,7 @@ import {
 import { LEGACY_STORED_DOCUMENT } from "@/lib/schema/legacy-payload.fixture";
 import { createIndexedDbStorage } from "@/lib/store/workspace-storage";
 import { createWorkspaceStore } from "@/lib/store/workspace-store";
-import { applyPack, DISCIPLINE_PACKS, proposePack, suggestStage } from ".";
+import { applyPack, DISCIPLINE_PACKS, packFor, proposePack, setLanguage, suggestStage } from ".";
 
 const combinations = DisciplineIdSchema.options.flatMap((id) =>
   StageSchema.options.map((stage) => [id, stage] as const),
@@ -54,6 +54,76 @@ const outline = (ws: Workspace, id: string) =>
 const roles = (ws: Workspace, id: string) =>
   resume(ws, id).layout.map((p) => ws.profile.sections.find((s) => s.id === p.sectionId)!.role);
 
+describe("specialities", () => {
+  it("order the resume their own way and are kept with it", () => {
+    const { ws, base, job } = full();
+    applyPack(ws, base, { discipline: "accounting", track: "audit", stage: "mid" });
+    expect(resume(ws, base).track).toBe("audit");
+    expect(roles(ws, base)).toContain("engagements");
+    expect(resume(ws, job).track).toBeUndefined();
+    const again = { discipline: "accounting", track: "audit", stage: "mid" } as const;
+    expect(proposePack(ws.profile, resume(ws, base), again).changesOutline).toBe(false);
+
+    const copy = edit.createTailoredResume(ws, base, { name: "Copy" })!;
+    expect(resume(ws, copy).track).toBe("audit");
+    applyPack(ws, base, { discipline: "hr", stage: "mid" });
+    expect(resume(ws, base)).not.toHaveProperty("track");
+  });
+
+  it("lose nothing", () => {
+    for (const { id, tracks = [] } of Object.values(DISCIPLINE_PACKS)) {
+      for (const track of tracks) {
+        for (const stage of StageSchema.options) {
+          const { ws, base } = full();
+          const before = content(ws, base);
+          applyPack(ws, base, { discipline: id, track: track.id, stage });
+          expect(content(ws, base), track.id).toEqual(before);
+          expect(packFor(resume(ws, base)).label).toBe(track.label);
+        }
+      }
+    }
+  });
+});
+
+describe("the language of headings", () => {
+  it("changes ours, keeps the user's, and changes back", () => {
+    const { ws, base, job } = full();
+    applyPack(ws, base, { discipline: "it", stage: "mid" });
+    const before = JSON.stringify(ws);
+    const other = outline(ws, job);
+    setLanguage(ws, base, "ms");
+    expect(outline(ws, base)).toEqual(expect.arrayContaining([
+      "Ringkasan", "Kemahiran Teknikal", "Pengalaman Kerja", "Pendidikan", "Rujukan", "Volunteering in Sabah",
+    ]));
+    expect(outline(ws, job)).toEqual(other);
+    expect(WorkspaceSchema.safeParse(ws).success).toBe(true);
+    setLanguage(ws, base, "en");
+    expect(JSON.stringify(ws)).toBe(before);
+  });
+
+  it("is kept when a field is applied, for new sections too", () => {
+    const { ws, base } = full();
+    setLanguage(ws, base, "ms");
+    applyPack(ws, base, { discipline: "hr", stage: "mid" });
+    expect(outline(ws, base)).toEqual(expect.arrayContaining(["Kecekapan Teras", "Sistem Sumber Manusia", "Bahasa"]));
+    expect(proposePack(ws.profile, resume(ws, base), { discipline: "hr", stage: "mid" }).changesOutline).toBe(false);
+  });
+
+  it("covers labels and dates, and leaves the profile alone", () => {
+    const { ws, base } = full();
+    const education = ws.profile.sections.find((section) => section.role === "education")!;
+    if (education.kind !== "entries") throw new Error("wrong kind");
+    education.items[0].fields = [
+      { key: "cgpa", label: "CGPA", value: "3.6" },
+      { key: "mine", label: "Room", value: "12" },
+    ];
+    setLanguage(ws, base, "ms");
+    const printed = resolved(ws, base).find((section) => section.role === "education")!;
+    expect(printed.items[0]).toMatchObject({ fields: [{ label: "PNGK" }, { label: "Room" }] });
+    expect(education.items[0].fields[0].label).toBe("CGPA");
+  });
+});
+
 describe("applying a pack", () => {
   it.each(combinations)("%s %s: loses nothing and leaves other resumes alone", (id, stage) => {
     for (const target of ["base", "job"] as const) {
@@ -64,7 +134,7 @@ describe("applying a pack", () => {
       const otherBefore = JSON.stringify(resolved(ws, other));
       const items = JSON.stringify(ws.profile.sections.map((s) => [s.id, s.title, s.items]));
 
-      applyPack(ws, state[target], id, stage);
+      applyPack(ws, state[target], { discipline: id, stage });
 
       expect(content(ws, state[target])).toEqual(before);
       expect(JSON.stringify(resolved(ws, other))).toBe(otherBefore);
@@ -79,23 +149,23 @@ describe("applying a pack", () => {
 
   it.each(combinations)("%s %s: follows the recipe, and does nothing the second time", (id, stage) => {
     const { ws, base } = full();
-    applyPack(ws, base, id, stage);
+    applyPack(ws, base, { discipline: id, stage });
     const present = roles(ws, base);
     const recipe = DISCIPLINE_PACKS[id].recipes[stage]
       .filter((section) => !section.optional || present.includes(section.role))
       .map((section) => section.role);
     expect(present.slice(0, recipe.length)).toEqual(recipe);
 
-    expect(proposePack(ws.profile, resume(ws, base), id, stage).changesOutline).toBe(false);
+    expect(proposePack(ws.profile, resume(ws, base), { discipline: id, stage }).changesOutline).toBe(false);
     const once = structuredClone(ws);
-    applyPack(ws, base, id, stage);
+    applyPack(ws, base, { discipline: id, stage });
     expect(ws).toEqual(once);
   });
 
   it("survives switching through every pack and stage in turn", () => {
     const { ws, base } = full();
     const before = content(ws, base);
-    for (const [id, stage] of [...combinations, ...combinations.toReversed()]) applyPack(ws, base, id, stage);
+    for (const [id, stage] of [...combinations, ...combinations.toReversed()]) applyPack(ws, base, { discipline: id, stage });
     expect(content(ws, base)).toEqual(before);
   });
 
@@ -104,16 +174,16 @@ describe("applying a pack", () => {
     const id = ws.activeResumeId;
     const before = content(ws, id);
     expect(before.length).toBeGreaterThan(0);
-    applyPack(ws, id, "hr", "entry");
+    applyPack(ws, id, { discipline: "hr", stage: "entry" });
     expect(content(ws, id)).toEqual(before);
     expect(outline(ws, id)).toContain("Leadership & Activities");
   });
 
   it("proposes exactly what it then does", () => {
     const { ws, base } = full();
-    const proposal = proposePack(ws.profile, resume(ws, base), "hr", "senior");
+    const proposal = proposePack(ws.profile, resume(ws, base), { discipline: "hr", stage: "senior" });
     expect(proposal.before.map((row) => row.title)).toEqual(outline(ws, base));
-    applyPack(ws, base, "hr", "senior");
+    applyPack(ws, base, { discipline: "hr", stage: "senior" });
     expect(proposal.after.map((row) => row.title)).toEqual(outline(ws, base));
     expect(proposal.added).toEqual(["Key Achievements", "Certifications & Memberships"]);
     expect(proposal.renamed).toEqual([{ from: "Skills", to: "Core Competencies" }]);
@@ -123,27 +193,27 @@ describe("applying a pack", () => {
     const { ws, base } = full();
     const skills = ws.profile.sections.find((section) => section.role === "skills")!.id;
     edit.renameSection(ws, base, skills, "What I know");
-    applyPack(ws, base, "hr", "mid");
+    applyPack(ws, base, { discipline: "hr", stage: "mid" });
     expect(outline(ws, base)).toContain("What I know");
     expect(outline(ws, base)).not.toContain("Core Competencies");
   });
 
   it("shows an empty hidden section but not one with content", () => {
     const { ws, base, job } = full();
-    applyPack(ws, job, "it", "entry");
+    applyPack(ws, job, { discipline: "it", stage: "entry" });
     const skills = ws.profile.sections.find((section) => section.role === "skills")!.id;
     expect(resume(ws, job).layout.find((p) => p.sectionId === skills)!.visible).toBe(false);
 
     const systems = edit.addSection(ws, base, { role: "systems", kind: "skills", title: "HR Systems" })!;
     edit.updatePlacement(ws, job, systems, { visible: false });
-    applyPack(ws, job, "hr", "mid");
+    applyPack(ws, job, { discipline: "hr", stage: "mid" });
     expect(resume(ws, job).layout.find((p) => p.sectionId === systems)!.visible).toBe(true);
   });
 
   it("puts references last, and systems beside skills", () => {
     const { ws, base } = full();
-    applyPack(ws, base, "hr", "mid");
-    applyPack(ws, base, "accounting", "mid");
+    applyPack(ws, base, { discipline: "hr", stage: "mid" });
+    applyPack(ws, base, { discipline: "accounting", stage: "mid" });
     const order = roles(ws, base);
     expect(order.at(-1)).toBe("references");
     expect(order.indexOf("systems")).toBe(order.indexOf("skills") + 1);
@@ -156,7 +226,7 @@ describe("applying a pack", () => {
     });
     await store.getState().init();
     const before = store.getState().workspace!;
-    store.getState().apply((ws) => applyPack(ws, ws.activeResumeId, "accounting", "senior"));
+    store.getState().apply((ws) => applyPack(ws, ws.activeResumeId, { discipline: "accounting", stage: "senior" }));
     expect(store.getState().workspace).not.toEqual(before);
     store.getState().undo();
     expect(store.getState().workspace).toEqual(before);

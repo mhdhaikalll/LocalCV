@@ -1,7 +1,9 @@
 import type {
   Contact,
   Credential,
+  DateFormat,
   Entry,
+  Language,
   Paragraph,
   Point,
   Reference,
@@ -69,6 +71,8 @@ export interface ResumeLayout {
   spec: TemplateSpec;
   contact: Contact;
   header: HeaderTokens;
+  dateFormat: DateFormat;
+  language: Language;
   /** In print order within each region. */
   sections: SectionLayout[];
 }
@@ -221,6 +225,8 @@ export function layoutResume(resume: ResolvedResume): ResumeLayout {
     spec: specOf(resume.design),
     contact: resume.contact,
     header: headerStyle(resume.design),
+    dateFormat: resume.design.dateFormat,
+    language: resume.language,
     sections: resume.sections.map((section) => layoutSection(section, resume, page)),
   };
 }

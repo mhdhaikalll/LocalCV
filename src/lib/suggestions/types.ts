@@ -54,7 +54,7 @@ export type Operation =
   | { op: "show"; sectionId: string; itemId: string; childId?: string }
   | { op: "reorder"; parentId: string; order: string[] }
   | { op: "addSkill"; groupId: string; skill: string }
-  | { op: "applyPack"; discipline: DisciplineId; stage: Stage }
+  | { op: "applyPack"; discipline: DisciplineId; track?: string; stage: Stage }
   | { op: "setDesign"; patch: Partial<Pick<Design, "dateFormat" | "spacing">> };
 
 export type ClaimKind =

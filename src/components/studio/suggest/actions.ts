@@ -27,7 +27,8 @@ export function accept(suggestion: Suggestion, fallback: string, option = 0): vo
     },
     fallback,
   );
-  announce(done ? `Done: ${suggestion.title}` : "That text has changed, so nothing was done");
+  if (done) announce(`Done: ${suggestion.title}`, "undo");
+  else announce("That text has changed, so nothing was done", "show");
 }
 
 /** One undo step for the whole list. */
@@ -46,7 +47,10 @@ export function acceptAll(suggestions: readonly Suggestion[], fallback: string):
     },
     fallback,
   );
-  announce(`${done} ${done === 1 ? "change" : "changes"} made. Undo takes them back together.`);
+  announce(
+    `${done} ${done === 1 ? "change" : "changes"} made. Undo takes them back together.`,
+    done ? "undo" : "show",
+  );
 }
 
 export function dismiss(suggestion: Suggestion, fallback: string): void {
@@ -57,7 +61,7 @@ export function dismiss(suggestion: Suggestion, fallback: string): void {
     },
     fallback,
   );
-  announce("Suggestion removed");
+  announce("Suggestion removed", "undo");
 }
 
 /** Open what a suggestion, a check or a requirement is about. */

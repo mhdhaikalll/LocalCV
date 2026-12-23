@@ -13,6 +13,8 @@ export interface ScaledPageProps {
   onMeasured?: (measurement: { scale: number; contentHeight: number }) => void;
   /** Receives the inner content element, for callers that measure children. */
   onContentRef?: (element: HTMLDivElement | null) => void;
+  /** 1 fits the page to the space; more makes it that much larger, to scroll. */
+  zoom?: number;
   /** Padding inside the scroll container. */
   padding?: number;
   background?: string;
@@ -33,6 +35,7 @@ export function ScaledPage({
   overlay,
   onMeasured,
   onContentRef,
+  zoom = 1,
   padding = 8,
   background = "var(--color-backdrop)",
 }: ScaledPageProps) {
@@ -48,7 +51,7 @@ export function ScaledPage({
 
     const update = () => {
       const available = container.clientWidth - padding * 2;
-      const nextScale = Math.min(1, available / pageWidthPx);
+      const nextScale = Math.min(1, available / pageWidthPx) * zoom;
       setScale(nextScale);
       const nextHeight = content.offsetHeight;
       setContentHeight(nextHeight);
@@ -63,7 +66,7 @@ export function ScaledPage({
     // `onMeasured` is intentionally not a dependency: callers pass an inline
     // callback, and re-subscribing on every render would thrash the observer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageWidthPx, padding]);
+  }, [pageWidthPx, padding, zoom]);
 
   return (
     <Box

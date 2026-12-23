@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CoverLetterSchema } from "@/lib/schema/cover-letter";
 import { TemplateIdSchema } from "@/lib/schema/settings";
 import { DATE_FORMATS, DateValueSchema } from "./dates";
+import { LanguageSchema } from "./language";
 import { RichTextSchema } from "./rich-text";
 
 /**
@@ -155,7 +156,14 @@ export type Profile = z.infer<typeof ProfileSchema>;
 
 // ---- Resume ----
 
-export const DisciplineIdSchema = z.enum(["general", "it", "hr", "accounting"]);
+export const DisciplineIdSchema = z.enum([
+  "general",
+  "it",
+  "hr",
+  "accounting",
+  "marketing",
+  "engineering",
+]);
 export type DisciplineId = z.infer<typeof DisciplineIdSchema>;
 
 export const StageSchema = z.enum(["entry", "mid", "senior"]);
@@ -281,7 +289,11 @@ export const ResumeSchema = z.object({
   archived: z.boolean().default(false),
   createdAt: z.string(),
   discipline: DisciplineIdSchema.default("general"),
+  /** A speciality within the field, such as audit. One that is unknown is ignored. */
+  track: z.string().max(40).optional(),
   stage: StageSchema.default("mid"),
+  /** Of the headings and labels we print. What the user wrote is never translated. */
+  language: LanguageSchema.default("en"),
   target: TargetSchema.optional(),
   layout: z.array(SectionPlacementSchema),
   selection: z

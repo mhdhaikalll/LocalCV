@@ -1,25 +1,21 @@
-import { applyPack } from "@/lib/disciplines";
+import { applyPack, type PackChoice } from "@/lib/disciplines";
 import { buildExample } from "@/lib/examples";
 import {
   createWorkspace,
   isBlankWorkspace,
-  type DisciplineId,
-  type Stage,
+  updateContact,
   type Workspace,
 } from "@/lib/model";
+import { takeStartChoice } from "@/lib/start-choice";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { announce, changeAndFocus, setUi, showPane } from "../studio-ui";
 import { currentResume, currentWorkspace } from "../workspace";
 
-interface Field {
-  discipline: DisciplineId;
-  stage: Stage;
-}
-
 /** An empty resume with the field's sections, ready to type a name into. */
-export function startBlank({ discipline, stage }: Field = currentResume()): void {
+export function startBlank(field: PackChoice = currentResume(), name = ""): void {
   const workspace = createWorkspace();
-  applyPack(workspace, workspace.activeResumeId, discipline, stage);
+  updateContact(workspace, { name });
+  applyPack(workspace, workspace.activeResumeId, field);
   const begin = () =>
     changeAndFocus(() => {
       setUi({ started: true, target: { sectionId: "contact" }, open: {}, notice: null });
@@ -35,8 +31,37 @@ export function startBlank({ discipline, stage }: Field = currentResume()): void
   announce("New resume started");
 }
 
-export function openExample({ discipline, stage }: Field): void {
-  useWorkspaceStore.getState().apply((ws) => void Object.assign(ws, buildExample(discipline, stage)));
+/**
+ * Carry on from what was chosen on the landing page, if this visit began there.
+ * Runs before the first screen is drawn, so it is right from the start.
+ */
+export function followStartChoice(): void {
+  const choice = takeStartChoice();
+  if (!choice || useWorkspaceStore.getState().status !== "ready") return;
+  const { discipline, stage, how, name } = choice;
+  if (!isBlankWorkspace(currentWorkspace())) {
+    if (how === "import") setUi({ dialog: "import" });
+    // Someone coming back to their resume just wants to see it.
+    else if (how === "blank")
+      setUi({
+        notice: {
+          title: "This is the resume you already have",
+          lines: ["Nothing was started over. For another job, open the menu at the top left and choose “Tailor for a job…”."],
+        },
+      });
+  } else if (how !== "blank") setUi({ field: { discipline, stage, name } });
+  else {
+    useWorkspaceStore.getState().apply((ws) => {
+      applyPack(ws, ws.activeResumeId, { discipline, stage });
+      updateContact(ws, { name });
+    });
+    setUi({ started: true });
+    announce("New resume started");
+  }
+}
+
+export function openExample({ discipline, track, stage }: PackChoice): void {
+  useWorkspaceStore.getState().apply((ws) => void Object.assign(ws, buildExample(discipline, stage, track)));
   setUi({ started: true, target: { sectionId: "contact" }, open: {} });
   showPane("write");
   announce("Example opened");
