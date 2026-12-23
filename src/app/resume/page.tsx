@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Studio } from "@/components/studio/Studio";
-import { SITE_URL } from "@/lib/seo/site";
+import { shareCard } from "@/lib/seo/site";
 
 const description =
-  "Order your resume for your field, tailor a copy to each job post and save a PDF. Everything stays in your browser.";
+  "Order your resume for your field, tailor a copy to each job post and save it as PDF or Word. Saved in your browser, with no account.";
 
 export const metadata: Metadata = {
   title: "Resume Editor",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     index: false,
     follow: true,
   },
-  openGraph: { url: `${SITE_URL}/resume`, title: "Resume Editor · ResumeLah", description },
+  ...shareCard("/resume", "Resume Editor · ResumeLah", description),
 };
 
 export default function ResumePage() {

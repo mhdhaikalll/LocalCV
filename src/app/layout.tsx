@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Gabarito, Inter } from "next/font/google";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { WebAnalytics } from "@/components/analytics/WebAnalytics";
-import { SITE } from "@/lib/seo/site";
+import { shareCard, SITE } from "@/lib/seo/site";
 import { buildSiteSchema } from "@/lib/seo/schema";
 import { JsonLd } from "@/lib/seo/JsonLd";
 // Mantine first, so the app stylesheet can override component defaults at
@@ -56,10 +56,6 @@ export const metadata: Metadata = {
   creator: SITE.author,
   publisher: SITE.author,
   category: "productivity",
-  alternates: {
-    canonical: "/",
-    languages: { "en-US": "/" },
-  },
   robots: {
     index: true,
     follow: true,
@@ -71,19 +67,7 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  openGraph: {
-    type: "website",
-    siteName: SITE.name,
-    locale: SITE.locale,
-    url: SITE.url,
-    title: SITE.title,
-    description: SITE.description,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE.title,
-    description: SITE.description,
-  },
+  ...shareCard("/"),
   appleWebApp: {
     capable: true,
     title: SITE.name,

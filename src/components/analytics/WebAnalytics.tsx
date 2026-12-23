@@ -20,6 +20,8 @@ export function WebAnalytics() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
     if (!pathname || pathname.startsWith("/resume")) return;
+    // A browser driven by a test is not a visitor.
+    if (navigator.webdriver) return;
 
     const token = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN;
     if (!token || document.getElementById(SCRIPT_ID)) return;

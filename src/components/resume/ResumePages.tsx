@@ -32,8 +32,11 @@ export interface PageReport {
 export function ResumePages({
   layout,
   onReport,
+  picture = false,
 }: {
   layout: ResumeLayout;
+  /** Shown as an illustration: no links, and the name is not the page's heading. */
+  picture?: boolean;
   onReport?: (report: PageReport) => void;
 }) {
   const { page, spec, contact, header, sections, dateFormat, language } = layout;
@@ -118,7 +121,7 @@ export function ResumePages({
           >
             {index === 0 ? (
               <>
-                <ResumeHeader contact={contact} header={header} page={page} spec={spec} />
+                <ResumeHeader contact={contact} header={header} page={page} spec={spec} picture={picture} />
                 <div style={{ height: `${page.headerGap}pt` }} />
               </>
             ) : null}

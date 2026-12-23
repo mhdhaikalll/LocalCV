@@ -49,7 +49,7 @@ export function buildSiteSchema() {
   };
 }
 
-/** FAQPage graph for rich results and AI answer extraction. */
+/** The questions on the landing page. Google stopped showing these in May 2026; others still read them. */
 export function buildFaqSchema() {
   return {
     "@context": "https://schema.org",
@@ -62,27 +62,5 @@ export function buildFaqSchema() {
         text: faq.answer,
       },
     })),
-  };
-}
-
-/** Breadcrumb trail for the landing page. */
-export function buildBreadcrumbSchema() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: SITE_URL,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Resume editor",
-        item: `${SITE_URL}/resume`,
-      },
-    ],
   };
 }

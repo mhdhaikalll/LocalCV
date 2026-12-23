@@ -155,13 +155,14 @@ export function LandingPage() {
               <h2>Questions</h2>
               {/* Kept in plain words for search and answer engines. */}
               <p id="about">
-                ResumeLah is a free resume builder that runs in your browser. It orders your resume
-                for your field, compares it with a job post, suggests what to fix, and saves a PDF
-                with selectable text or a Word file. There is no account, no subscription and no
-                upload.
+                ResumeLah is a free resume builder for job seekers in Malaysia and elsewhere. It runs
+                in your browser, orders your resume for your field, compares it with a job post, suggests what to fix, and saves a PDF
+                with selectable text or a Word file. There is no account and no
+                subscription, and your resume is saved on your own device.
               </p>
             </div>
-            <Accordion chevronPosition="right">
+            {/* Closed answers are in the page too, so whoever reads it without pressing finds them. */}
+            <Accordion chevronPosition="right" keepMounted keepMountedMode="display-none">
               {FAQS.map(({ question, answer }) => (
                 <Accordion.Item key={question} value={question}>
                   <Accordion.Control>{question}</Accordion.Control>

@@ -55,12 +55,15 @@ export const ResumeHeader = memo(function ResumeHeader({
   header,
   page,
   spec,
+  picture = false,
 }: {
   contact: Contact;
   header: HeaderTokens;
   page: PageMetrics;
   spec: TemplateSpec;
+  picture?: boolean;
 }) {
+  const Name = picture ? "p" : "h1";
   const items = contactItems(contact, header.contact);
   const photo = header.photo && spec.header.photo && contact.photo;
   const beside = photo && spec.header.photo!.place === "beside";
@@ -90,7 +93,7 @@ export const ResumeHeader = memo(function ResumeHeader({
             <Photo photo={photo} spec={spec} />
           </div>
         ) : null}
-        <h1
+        <Name
           style={{
             margin: 0,
             fontFamily: page.headingFont,
@@ -101,7 +104,7 @@ export const ResumeHeader = memo(function ResumeHeader({
           }}
         >
           {contact.name.trim() || "Your Name"}
-        </h1>
+        </Name>
         {headline ? (
           <p style={{ margin: "2pt 0", fontSize: small, color: "#4b5563" }}>{headline}</p>
         ) : null}
@@ -121,7 +124,7 @@ export const ResumeHeader = memo(function ResumeHeader({
                       style={{ display: "inline", verticalAlign: "-0.12em", marginRight: "2.5pt" }}
                     />
                   ) : null}
-                  {item.href ? (
+                  {item.href && !picture ? (
                     <a href={item.href} style={{ color: "inherit", textDecoration: "none" }}>
                       {item.text}
                     </a>

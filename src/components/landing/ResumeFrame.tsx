@@ -17,6 +17,8 @@ export function ResumeFrame({ page, ariaLabel }: { page: ExamplePage; ariaLabel:
     <Box
       ref={ref}
       role="img"
+      // An invented person: never the text a search result quotes.
+      data-nosnippet=""
       aria-label={ariaLabel}
       className="resume-frame"
       style={{ aspectRatio: `${widthPx} / ${heightPx}` }}
@@ -30,7 +32,7 @@ export function ResumeFrame({ page, ariaLabel }: { page: ExamplePage; ariaLabel:
           transformOrigin: "top left",
         }}
       >
-        <ResumePages layout={layout} />
+        <ResumePages layout={layout} picture />
       </Box>
     </Box>
   );

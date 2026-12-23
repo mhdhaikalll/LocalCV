@@ -4,9 +4,13 @@ const LOCAL_URL = "http://localhost:3000";
  * Central site configuration for SEO / AEO metadata.
  *
  * Set NEXT_PUBLIC_SITE_URL in production so canonical URLs, sitemap entries,
- * and structured data point at the deployed origin instead of localhost.
+ * and structured data point at the deployed origin instead of localhost. Without
+ * it, a build on Vercel uses the project's own production domain, which Vercel
+ * provides: a live site that calls itself localhost is left out of search.
  */
-export const SITE_URL = siteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+export const SITE_URL = siteUrl(
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || process.env.VERCEL_PROJECT_PRODUCTION_URL,
+);
 
 /**
  * Every page needs this address, so a blank or half-typed setting must not stop
@@ -24,10 +28,10 @@ export function siteUrl(setting: string | undefined): string {
 export const SITE = {
   name: "ResumeLah",
   url: SITE_URL,
-  title: "ResumeLah: free resume builder for IT, HR, accounting and more",
+  title: "ResumeLah: free resume builder for Malaysian job seekers",
   description:
-    "Build a resume in the order your field expects, tailor a copy to each job post and save it as PDF or Word. Free, with no account needed.",
-  locale: "en_US",
+    "Build a resume in the order your field expects, from IT and HR to accounting. Tailor a copy to each job post and save it as PDF or Word. Free, no account.",
+  locale: "en_MY",
   language: "en",
   github: "https://github.com/mhdhaikalll/LocalCV",
   author: "ResumeLah",
@@ -48,6 +52,26 @@ export const SITE = {
     "resume Word",
   ],
 } as const;
+
+/**
+ * What a shared link shows. A page's `openGraph` replaces the layout's whole
+ * object, picture included, so every page takes the full set from here.
+ */
+export function shareCard(path: string, title: string = SITE.title, description: string = SITE.description) {
+  const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: SITE.title }];
+  return {
+    openGraph: {
+      type: "website" as const,
+      siteName: SITE.name,
+      locale: SITE.locale,
+      url: `${SITE_URL}${path}`,
+      title,
+      description,
+      images,
+    },
+    twitter: { card: "summary_large_image" as const, title, description, images },
+  };
+}
 
 /** Core product facts reused by structured data and AI-answer content. */
 export const PRODUCT_FACTS = {
@@ -77,6 +101,11 @@ export const FAQS: { question: string; answer: string }[] = [
       "Yes. There is no account, subscription, paywall or watermark, and no limit on how many resumes you make.",
   },
   {
+    question: "Is ResumeLah made for Malaysia?",
+    answer:
+      "Yes, Malaysia comes first, though you can use it for a job anywhere. It recognises what Malaysian job posts ask for, such as EPF, SOCSO, SST and e-Invoicing, MIA membership or registration with the Board of Engineers Malaysia. Section headings can be in English or Malay.",
+  },
+  {
     question: "Does ResumeLah upload my resume?",
     answer:
       "No. Your resume is saved in your browser, on your device. Importing, checking and saving a PDF happen there too. The one exception is the optional AI help, where a site offers it: it sends the text it needs, without your contact details, and only after you agree. Keeping everything here also means nobody else has a copy, so download a backup before you clear your browser or change computers.",
@@ -84,7 +113,17 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What order should my resume sections be in?",
     answer:
-      "It depends on your field and how far along you are. IT resumes usually put skills near the top and give projects their own section. HR resumes lead with experience, the number of employees supported and the systems used. Accounting resumes put professional qualifications such as ACCA, CPA or MIA high up. Marketing resumes lead with results and campaigns, and engineering resumes with projects and registration. ResumeLah suggests an order for each, and you can change it.",
+      "It depends on your field and how far along you are. For someone a few years in, ResumeLah suggests a short summary first. IT then puts technical skills before experience and projects. HR puts core competencies before experience. Accounting puts professional qualifications such as ACCA or MIA before experience. Marketing puts experience before campaigns, and engineering puts registration before experience and projects. These are suggestions based on published career advice, not rules, and you can change them.",
+  },
+  {
+    question: "What order should a fresh graduate's resume be in?",
+    answer:
+      "Put education right after a short summary. ResumeLah suggests this for fresh graduates in every field. What follows depends on the field: technical skills and projects for IT, final year projects for engineering, progress towards a professional qualification for accounting, marketing skills for marketing, and internships for HR. Choose \"Starting out\" and your sections are arranged this way.",
+  },
+  {
+    question: "Can I make a resume in Malay?",
+    answer:
+      "Yes. ResumeLah can print the section headings and labels in Bahasa Malaysia, and you write the rest in Malay yourself. It does not translate what you wrote.",
   },
   {
     question: "How do I tailor my resume to a job?",
