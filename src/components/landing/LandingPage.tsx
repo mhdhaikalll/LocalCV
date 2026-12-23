@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Accordion, Drawer } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowRight, IconBrandGithub, IconMenu2 } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowRight, IconBrandGithub, IconMenu2 } from "@tabler/icons-react";
 import { LogoMark } from "@/components/brand/Logo";
 import type { Layer } from "@/components/brand/layers";
 import { ColorSchemeToggle } from "@/components/studio/ColorSchemeToggle";
@@ -13,6 +13,7 @@ import { FAQS, SITE } from "@/lib/seo/site";
 import { leaveStartChoice } from "@/lib/start-choice";
 import { Hero } from "./Hero";
 import { JobMatch } from "./JobMatch";
+import { KekLapis } from "./KekLapis";
 import { LineCheck } from "./LineCheck";
 import { Templates } from "./Templates";
 
@@ -119,6 +120,17 @@ export function LandingPage() {
           onStage={(next) => setChosen((now) => ({ ...now, stage: next }))}
           onName={(next) => setChosen((now) => ({ ...now, name: next }))}
         />
+        {/* The next layer, showing at the foot of the first screen. */}
+        <a href="#how" className="lp-next">
+          <span className="lp-next-layers" aria-hidden>
+            <i data-layer="pandan" />
+            <i data-layer="corn" />
+            <i data-layer="rose" />
+          </span>
+          See how it stacks up
+          <IconArrowDown size={20} aria-hidden />
+        </a>
+        <KekLapis />
         <JobMatch field={field} onField={setField} />
         <LineCheck field={field} />
         <Templates field={field} />

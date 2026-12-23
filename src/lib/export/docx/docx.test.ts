@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { applyPack, setLanguage } from "@/lib/disciplines";
-import { buildExample } from "@/lib/examples";
+import { buildExample, EXAMPLES } from "@/lib/examples";
 import { readImportFile, workspaceFromFound } from "@/lib/import/import-file";
 import * as model from "@/lib/model";
 import type { DisciplineId, ResolvedResume, Workspace } from "@/lib/model";
@@ -185,7 +185,7 @@ describe("the letter", () => {
     expectSound(parts);
     expect(paragraphs(parts).slice(3)).toEqual([
       "23 December 2026", "Puan Contoh", "Contoh Foods", "Shah Alam", "Accountant", "Dear Puan Contoh,",
-      "First.Second line.", "Third.", "Yours sincerely,", "Wei Ling Contoh",
+      "First.Second line.", "Third.", "Yours sincerely,", EXAMPLES.accounting.name,
     ]);
   });
 });

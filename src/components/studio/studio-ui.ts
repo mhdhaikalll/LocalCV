@@ -65,6 +65,8 @@ interface StudioUi {
   started: boolean;
   /** Said on screen too, for a moment. */
   toast: { id: number; text: string; undo: boolean } | null;
+  /** Being shown around: asked, or under way. */
+  tour: "offer" | "on" | null;
   /** Of the preview. 1 fits the page to its pane. */
   zoom: number;
   /** Chosen on the landing page, for the first-run screen to start from. */
@@ -89,6 +91,7 @@ export const useStudioUi = create<StudioUi>(() => ({
   notice: null,
   started: false,
   toast: null,
+  tour: null,
   zoom: 1,
   field: null,
 }));

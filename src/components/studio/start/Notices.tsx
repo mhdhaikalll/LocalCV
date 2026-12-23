@@ -1,11 +1,12 @@
 "use client";
 
 import { Alert, Button, Group, Text } from "@mantine/core";
-import { IconHistory, IconInfoCircle } from "@tabler/icons-react";
+import { IconHelpCircle, IconHistory, IconInfoCircle } from "@tabler/icons-react";
 import { BASE_RESUME_NAME, updateResume } from "@/lib/model";
 import { EXAMPLE_RESUME_NAME, isExample } from "@/lib/examples";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { announce, setUi, useStudioUi } from "../studio-ui";
+import { declineTour, startTour } from "../tour/Tour";
 import { act } from "../workspace";
 import { startBlank } from "./begin";
 
@@ -50,6 +51,7 @@ function ImportNotice() {
 /** Someone else's name must not end up on an application. */
 function ExampleNotice() {
   const shown = useWorkspaceStore((state) => isExample(state.workspace!));
+  const offered = useStudioUi((state) => state.tour === "offer");
   if (!shown) return null;
   return (
     <Alert color="yellow" radius={0} className="rl-notice" icon={<IconInfoCircle size={18} />}>
@@ -62,6 +64,11 @@ function ExampleNotice() {
           .
         </Text>
         <Group gap="xs">
+          {offered ? (
+            <Button size="compact-sm" className="rl-touch-row" variant="subtle" onClick={startTour}>
+              Show me around
+            </Button>
+          ) : null}
           <Button
             size="compact-sm" className="rl-touch-row"
             variant="default"
@@ -77,6 +84,34 @@ function ExampleNotice() {
           </Button>
           <Button size="compact-sm" className="rl-touch-row" onClick={() => startBlank()}>
             Start my own
+          </Button>
+        </Group>
+      </div>
+    </Alert>
+  );
+}
+
+/** One notice at a time: an import or an example has something to say first. */
+function TourNotice() {
+  const offered = useStudioUi((state) => state.tour === "offer" && !state.notice);
+  const example = useWorkspaceStore((state) => isExample(state.workspace!));
+  if (!offered || example) return null;
+  return (
+    <Alert color="brand" radius={0} icon={<IconHelpCircle size={18} />}>
+      <div className="rl-alert-row">
+        <Text size="sm">
+          New here?
+          <Text span inherit visibleFrom="sm">
+            {" "}
+            A quick look shows you where everything is.
+          </Text>
+        </Text>
+        <Group gap="xs">
+          <Button size="compact-sm" className="rl-touch-row" variant="default" onClick={declineTour}>
+            No thanks
+          </Button>
+          <Button size="compact-sm" className="rl-touch-row" onClick={startTour}>
+            Show me around
           </Button>
         </Group>
       </div>
@@ -124,6 +159,7 @@ export function Notices() {
       <PreviousEditorNotice />
       <ImportNotice />
       <ExampleNotice />
+      <TourNotice />
     </>
   );
 }

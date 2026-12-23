@@ -33,7 +33,7 @@ export interface Example {
 /** Invented people and companies. Nothing here describes anyone real. */
 export const EXAMPLES: Record<DisciplineId, Example> = {
   it: {
-    name: "Farid Contoh",
+    name: "Ahmad Karim",
     headline: "Backend Engineer",
     location: "Petaling Jaya, Selangor",
     website: "https://example.com/farid",
@@ -111,7 +111,7 @@ Nice to have
     },
   },
   hr: {
-    name: "Aisyah Contoh",
+    name: "Aisyah Rahman",
     headline: "HR Executive",
     location: "Klang, Selangor",
     summary:
@@ -188,7 +188,7 @@ Nice to have
     },
   },
   accounting: {
-    name: "Wei Ling Contoh",
+    name: "Wei Ling",
     headline: "Senior Accountant",
     location: "Subang Jaya, Selangor",
     summary:
@@ -256,7 +256,7 @@ Nice to have
     },
   },
   marketing: {
-    name: "Nadia Contoh",
+    name: "Nadia Sofia",
     headline: "Digital Marketing Executive",
     location: "Kuala Lumpur",
     website: "https://example.com/nadia",
@@ -332,7 +332,7 @@ Nice to have
     },
   },
   engineering: {
-    name: "Arjun Contoh",
+    name: "Arjun Kumar",
     headline: "Mechanical Engineer",
     location: "Bayan Lepas, Pulau Pinang",
     summary:
@@ -409,7 +409,7 @@ Nice to have
     },
   },
   general: {
-    name: "Kavitha Contoh",
+    name: "Kavitha Rajan",
     headline: "Operations Coordinator",
     location: "Johor Bahru, Johor",
     summary:

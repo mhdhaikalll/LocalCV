@@ -8,6 +8,7 @@ import {
 } from "@/lib/model";
 import { takeStartChoice } from "@/lib/start-choice";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
+import { offerTour } from "../tour/Tour";
 import { announce, changeAndFocus, setUi, showPane } from "../studio-ui";
 import { currentResume, currentWorkspace } from "../workspace";
 
@@ -29,6 +30,7 @@ export function startBlank(field: PackChoice = currentResume(), name = ""): void
     void useWorkspaceStore.getState().replaceWorkspace(workspace, "Before starting again").then(begin);
   }
   announce("New resume started");
+  offerTour();
 }
 
 /**
@@ -57,6 +59,7 @@ export function followStartChoice(): void {
     });
     setUi({ started: true });
     announce("New resume started");
+    offerTour();
   }
 }
 
@@ -65,6 +68,7 @@ export function openExample({ discipline, track, stage }: PackChoice): void {
   setUi({ started: true, target: { sectionId: "contact" }, open: {} });
   showPane("write");
   announce("Example opened");
+  offerTour();
 }
 
 export async function openImported(workspace: Workspace, fileName: string, lines: string[]): Promise<void> {
@@ -79,4 +83,5 @@ export async function openImported(workspace: Workspace, fileName: string, lines
   });
   showPane("write");
   announce(`Imported from ${fileName}`);
+  offerTour();
 }

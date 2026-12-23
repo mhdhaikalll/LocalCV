@@ -42,6 +42,7 @@ import { StudioSkeleton } from "./StudioSkeleton";
 import { Toast } from "./Toast";
 import { announce, registerFocus, setUi, useStudioUi, type Mode } from "./studio-ui";
 import { startAnalysis } from "./suggest/analysis";
+import { Tour } from "./tour/Tour";
 import { TailorPanel } from "./tailor/TailorPanel";
 import { act, useSection } from "./workspace";
 
@@ -268,6 +269,7 @@ function Workspace() {
       </main>
       <PaneTabs />
       <Toast />
+      <Tour />
       <Drawer
         opened={outlineOpen}
         onClose={() => setUi({ outlineOpen: false })}

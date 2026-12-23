@@ -8,6 +8,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconCopy,
+  IconHelpCircle,
   IconHistory,
   IconPencil,
   IconTargetArrow,
@@ -19,6 +20,7 @@ import * as model from "@/lib/model";
 import type { Resume } from "@/lib/model";
 import { useWorkspaceStore } from "@/lib/store/workspace-store";
 import { announce, setUi } from "../studio-ui";
+import { startTour } from "../tour/Tour";
 import { act, currentWorkspace, useResume } from "../workspace";
 
 const open = (id: string) => useWorkspaceStore.getState().setActiveResume(id);
@@ -175,6 +177,9 @@ export function ResumeMenu() {
             onClick={() => setUi({ dialog: "versions" })}
           >
             Earlier versions
+          </Menu.Item>
+          <Menu.Item leftSection={<IconHelpCircle size={16} />} onClick={startTour}>
+            Show me around
           </Menu.Item>
           {archived.length ? (
             <>

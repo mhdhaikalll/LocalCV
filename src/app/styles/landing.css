@@ -5,11 +5,22 @@
 .lp {
   /* One left edge for the header and every layer, also on a very wide screen. */
   --gutter: max(clamp(20px, 4.4vw, 72px), (100vw - 1640px) / 2);
+  /* The strip of the next layer at the foot of the first screen. */
+  --next: 48px;
   min-height: 100dvh;
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 1.0625rem;
   line-height: 1.55;
+}
+
+/* The page scrolls as usual; only the bar is not drawn. The editor keeps its own. */
+html:has(.lp) {
+  scrollbar-width: none;
+}
+
+html:has(.lp)::-webkit-scrollbar {
+  display: none;
 }
 
 .lp :where(section[id], form[id]) {
@@ -141,6 +152,39 @@
   font-weight: 600;
 }
 
+/* How far down the page this is, now that no scrollbar says it: a layer more for
+   every part passed. */
+@supports (animation-timeline: scroll()) {
+  .lp-header::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: linear-gradient(
+      to right,
+      var(--lapis-corn) 20%,
+      var(--lapis-pandan) 20% 40%,
+      var(--lapis-telang) 40% 60%,
+      var(--lapis-jingga) 60% 80%,
+      var(--lapis-ubi) 80%
+    );
+    pointer-events: none;
+    animation: lp-far linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes lp-far {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 /* ---- Buttons ---- */
 .lp-button {
   display: inline-flex;
@@ -196,7 +240,7 @@
 .lp-hero {
   display: grid;
   grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  min-height: min(calc(100dvh - 68px), 920px);
+  min-height: min(calc(100dvh - 68px - var(--next)), 920px);
   background: var(--layer);
   color: var(--lapis-ink);
 }
@@ -434,6 +478,233 @@
 @keyframes lp-settle {
   from {
     transform: translate(56px, -28px);
+  }
+}
+
+/* The name is on the mark's link; on the narrowest phones the button needs its room. */
+@media (max-width: 23em) {
+  .lp-header .rl-wordmark {
+    display: none;
+  }
+}
+
+/* ---- What comes next ---- */
+/* It waits at the foot of the screen, then scrolls into place as the top edge of
+   the band below, which has the same ground. */
+.lp-next {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: calc(var(--next) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #2a0f24;
+  color: #fff3f9;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lp .lp-next:focus-visible {
+  outline: 3px solid #f789ae;
+  outline-offset: -5px;
+}
+
+@media (hover: hover) {
+  .lp-next:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+}
+
+.lp-next-layers i {
+  display: block;
+  width: 24px;
+  height: 6px;
+  background: var(--layer);
+}
+
+/* A short phone cuts the form off by itself, and its button needs the room. */
+@media (max-width: 40em) and (max-height: 740px) {
+  .lp-next {
+    position: static;
+  }
+}
+
+/* Night layers are too deep to be seen this small. */
+[data-mantine-color-scheme="dark"] .lp-next-layers,
+[data-mantine-color-scheme="dark"] .lp-header::after {
+  filter: brightness(1.9);
+}
+
+/* A few times, to be noticed, and then it rests. */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-next-layers i {
+    animation: lp-next-lay 2600ms var(--ease-out) 1200ms 4 backwards;
+  }
+  .lp-next-layers i:nth-child(2) { animation-name: lp-next-lay-2; }
+  .lp-next-layers i:nth-child(1) { animation-name: lp-next-lay-3; }
+  .lp-next > svg {
+    animation: lp-next-down 2600ms ease-in-out 1200ms 4;
+  }
+}
+
+@keyframes lp-next-lay {
+  0% { opacity: 0; transform: translateY(-10px); }
+  18%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes lp-next-lay-2 {
+  0%, 12% { opacity: 0; transform: translateY(-10px); }
+  30%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes lp-next-lay-3 {
+  0%, 24% { opacity: 0; transform: translateY(-10px); }
+  42%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes lp-next-down {
+  0%, 42%, 80%, 100% { transform: none; }
+  58% { transform: translateY(5px); }
+}
+
+/* ---- Kek lapis ---- */
+/* The footer's aubergine: the one ground no layer can blend into. */
+.lp-kek {
+  background: #2a0f24;
+  color: #fff3f9;
+  --rise: -100svh;
+  --deep-x: clamp(30px, 4.4vw, 68px);
+  --deep-y: calc(var(--deep-x) * 0.5);
+  --tall: clamp(64px, (100svh - 68px - 56px - var(--deep-y)) / 6, 112px);
+}
+
+.lp-kek-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+  gap: clamp(32px, 5vw, 88px);
+  overflow: clip;
+  padding-inline: var(--gutter);
+}
+
+.lp-kek-copy {
+  align-self: center;
+  padding-block: 56px;
+}
+
+.lp-kek-copy p {
+  max-width: 44ch;
+  margin-top: 18px;
+  color: #f3d9e6;
+  font-size: 1.125rem;
+}
+
+/* The first layer is at the bottom, and the cake stands on the next band. */
+.lp-kek-cake {
+  display: flex;
+  flex-direction: column-reverse;
+  align-self: end;
+  padding: calc(56px + var(--deep-y)) var(--deep-x) 0 0;
+}
+
+.lp-kek-cake > li {
+  --crumb: color-mix(in srgb, var(--layer) 78%, #2a0f24);
+  position: relative;
+  z-index: var(--i);
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
+  align-items: center;
+  gap: 2px 24px;
+  height: var(--tall);
+  padding: 0 clamp(16px, 2.4vw, 36px);
+  background: var(--layer);
+  color: var(--lapis-ink);
+  /* The browned skin each layer gets before the next one is poured. */
+  box-shadow: inset 0 -3px var(--crumb);
+}
+
+/* The top and the cut side, drawn as if seen from a little above. */
+.lp-kek-cake > li::before,
+.lp-kek-cake > li::after {
+  content: "";
+  position: absolute;
+}
+
+.lp-kek-cake > li::before {
+  bottom: calc(100% - 0.5px);
+  left: 0;
+  width: 100%;
+  height: var(--deep-y);
+  background: color-mix(in srgb, var(--layer) 80%, #ffffff);
+  transform: skewX(-63.435deg);
+  transform-origin: 0 100%;
+}
+
+.lp-kek-cake > li::after {
+  top: 0;
+  left: calc(100% - 0.5px);
+  width: var(--deep-x);
+  height: 100%;
+  background: linear-gradient(to top, color-mix(in srgb, var(--layer) 62%, #2a0f24) 3px, var(--crumb) 3px);
+  transform: skewY(-26.565deg);
+  transform-origin: 0 0;
+}
+
+.lp-kek-cake strong {
+  font-family: var(--font-title);
+  font-size: clamp(1.25rem, 2.1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.lp-kek-cake span {
+  line-height: 1.3;
+}
+
+/* On a screen too short for the whole cake it stands still and scrolls past. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 540px) {
+  /* The stage stays while the layers come down, one on the other. */
+  @supports (animation-timeline: view()) {
+    .lp-kek {
+      height: calc(100svh + 150vh);
+      view-timeline: --kek block;
+      /* A link here arrives with the next layer already on its way down. */
+      scroll-margin-top: -22svh;
+    }
+    .lp-kek-stage {
+      position: sticky;
+      top: 68px;
+      height: calc(100svh - 68px);
+    }
+    .lp-kek-cake > li:not(:first-child) {
+      animation: lp-lay linear backwards;
+      animation-timeline: --kek;
+      animation-range: contain calc(var(--i) * 15% - 14%) contain calc(var(--i) * 15% + 12%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-kek-cake[data-lay] > li:not(:first-child) {
+    animation: lp-lay 900ms backwards;
+    animation-delay: calc(var(--i) * 160ms);
+  }
+}
+
+/* It comes in tilted, levels out, and is set down flat. */
+@keyframes lp-lay {
+  from {
+    transform: translate(9%, var(--rise)) rotate(-5deg);
+    opacity: var(--faint, 1);
+    animation-timing-function: cubic-bezier(0.33, 0.6, 0.4, 1);
+  }
+  30% {
+    opacity: 1;
   }
 }
 
@@ -975,7 +1246,7 @@
 }
 
 /* A short laptop screen still has to show the button. */
-@media (min-width: 62em) and (max-height: 840px) {
+@media (min-width: 62em) and (max-height: 960px) {
   .lp h1 {
     font-size: clamp(2.75rem, 4.3vw, 4.25rem);
   }
@@ -993,6 +1264,15 @@
   .lp-choices legend,
   .lp-name > span {
     margin-bottom: 4px;
+  }
+}
+
+@media (min-width: 62em) and (max-height: 800px) {
+  .lp {
+    --next: 42px;
+  }
+  .lp-lede-more {
+    display: none;
   }
 }
 
@@ -1047,6 +1327,25 @@
   .lp-template-list {
     padding-bottom: 0;
   }
+  .lp-kek {
+    --tall: clamp(46px, (100svh - 275px) / 6, 120px);
+  }
+  /* The words are above the cake here, so a layer appears just under them. */
+  .lp-kek-cake > li {
+    --rise: calc((var(--i) - 5) * var(--tall) - 32px);
+    --faint: 0;
+  }
+  .lp-kek-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+  }
+  .lp-kek-copy {
+    padding-block: 24px 0;
+  }
+  .lp-kek-cake {
+    padding-top: calc(20px + var(--deep-y));
+  }
 }
 
 @media (max-width: 40em) {
@@ -1056,6 +1355,31 @@
   }
   .lp-header-end :where(.mantine-ActionIcon-root) {
     display: none;
+  }
+  .lp-kek-stage {
+    top: 60px;
+    height: calc(100svh - 60px);
+  }
+  .lp-kek-copy p {
+    margin-top: 10px;
+    font-size: 1.0625rem;
+  }
+  .lp-kek {
+    --deep-x: 24px;
+  }
+  .lp-kek-cake > li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: 0;
+    padding: 0 12px 3px;
+  }
+  .lp-kek-cake strong {
+    font-size: clamp(1.125rem, 2.8svh, 1.5rem);
+    line-height: 1.05;
+  }
+  .lp-kek-cake span {
+    font-size: clamp(0.875rem, 1.9svh, 1rem);
+    line-height: 1.2;
   }
   .lp-hero-copy {
     padding: 12px var(--gutter) 14px;

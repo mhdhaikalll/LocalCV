@@ -197,6 +197,7 @@ export function StudioHeader() {
           <Menu.Target>
             <Button
               visibleFrom="sm"
+              data-tour="export"
               size="sm"
               ml="xs"
               variant={named ? "filled" : "default"}

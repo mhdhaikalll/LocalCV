@@ -1332,6 +1332,136 @@
   }
 }
 
+/* ---- Being shown around (driver.js) ---- */
+.driver-popover.rl-tour {
+  width: min(340px, calc(100vw - 24px));
+  max-width: none;
+  padding: 18px 20px 16px;
+  border-radius: 16px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-float);
+  font-family: var(--font-body);
+}
+
+.rl-tour .driver-popover-title {
+  padding-right: 36px;
+  color: var(--color-heading);
+  font-family: var(--font-title);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.rl-tour .driver-popover-title + .driver-popover-description {
+  margin-top: 6px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.rl-tour .driver-popover-close-btn {
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  font-size: 1.375rem;
+}
+
+.rl-tour .driver-popover-footer {
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.rl-tour .driver-popover-progress-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.rl-tour .driver-popover-footer-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 44px;
+  white-space: nowrap;
+}
+
+.rl-tour .driver-popover-next-btn {
+  background: var(--lapis-press);
+  color: var(--lapis-press-text);
+}
+
+/* Nothing to go back to, so nothing to press. */
+.rl-tour .driver-popover-prev-btn.driver-popover-btn-disabled {
+  display: none;
+}
+
+.rl-tour button:focus-visible {
+  outline: 2px solid var(--color-primary-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .rl-tour :is(.driver-popover-prev-btn, .driver-popover-close-btn):hover {
+    background: var(--color-surface-sunken);
+    color: var(--color-heading);
+  }
+  .rl-tour .driver-popover-next-btn:hover {
+    background: color-mix(in srgb, var(--lapis-press) 86%, var(--lapis-rose));
+  }
+}
+
+.rl-tour .driver-popover-arrow {
+  border-color: var(--color-surface-raised);
+}
+
+.rl-tour .driver-popover-arrow-side-left { border-color: transparent transparent transparent var(--color-surface-raised); }
+.rl-tour .driver-popover-arrow-side-right { border-color: transparent var(--color-surface-raised) transparent transparent; }
+.rl-tour .driver-popover-arrow-side-top { border-color: var(--color-surface-raised) transparent transparent; }
+.rl-tour .driver-popover-arrow-side-bottom { border-color: transparent transparent var(--color-surface-raised); }
+
+.rl-tour-layers {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.rl-tour-layers i {
+  width: 30px;
+  height: 6px;
+  background: var(--color-surface-sunken);
+}
+
+.rl-tour-layers i[data-layer] {
+  background: var(--layer);
+}
+
+[data-mantine-color-scheme="dark"] .rl-tour-layers i[data-layer] {
+  filter: brightness(1.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rl-tour-layers i[data-new] {
+    animation: rl-tour-lay 420ms var(--ease-out) 120ms backwards;
+  }
+}
+
+@keyframes rl-tour-lay {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
 /* Notices sit in the page like a layer, not like an alarm. */
 .rl-studio > .rl-notice {
   background: color-mix(in srgb, var(--lapis-corn) 34%, var(--color-surface));

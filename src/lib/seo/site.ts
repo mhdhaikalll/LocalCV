@@ -1,12 +1,25 @@
+const LOCAL_URL = "http://localhost:3000";
+
 /**
  * Central site configuration for SEO / AEO metadata.
  *
  * Set NEXT_PUBLIC_SITE_URL in production so canonical URLs, sitemap entries,
  * and structured data point at the deployed origin instead of localhost.
  */
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-).replace(/\/$/, "");
+export const SITE_URL = siteUrl(process.env.NEXT_PUBLIC_SITE_URL);
+
+/**
+ * Every page needs this address, so a blank or half-typed setting must not stop
+ * the site: a domain on its own gets its `https://`, and anything unusable is
+ * treated as not set.
+ */
+export function siteUrl(setting: string | undefined): string {
+  const typed = setting?.trim();
+  if (!typed) return LOCAL_URL;
+  const local = /^(localhost|127\.0\.0\.1)(?=[:/]|$)/.test(typed);
+  const full = /^https?:\/\//i.test(typed) ? typed : `${local ? "http" : "https"}://${typed}`;
+  return URL.canParse(full) ? full.replace(/\/+$/, "") : LOCAL_URL;
+}
 
 export const SITE = {
   name: "ResumeLah",

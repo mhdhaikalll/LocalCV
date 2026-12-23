@@ -9,6 +9,11 @@ export async function openStudio(
   settings: Record<string, unknown> = {},
   contact: Record<string, unknown> = {},
 ): Promise<void> {
+  // AI is off unless a test stands in for it (`page.route` goes before this), so
+  // a key in this machine's `.env` changes no result and is never spent.
+  await page.context().route("**/api/ai/suggest", (route) =>
+    route.request().method() === "GET" ? route.fulfill({ json: { enabled: false } }) : route.abort(),
+  );
   await page.addInitScript(
     (stored) => localStorage.setItem("rm.resume.v1", stored),
     JSON.stringify(v1State(size, settings, contact)),
